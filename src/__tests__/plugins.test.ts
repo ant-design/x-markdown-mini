@@ -65,6 +65,14 @@ describe('htmlToMiniNodes', () => {
     expect(nodes[0].children![0].attrs?.value).toBe('& <');
   });
 
+  it('does not double-decode escaped HTML entities', () => {
+    const nodes = htmlToMiniNodes(
+      '<span>&amp;lt;div&amp;gt; &amp;amp; &amp;quot; &amp;apos; &amp;#39; &amp;#x27;</span>',
+      true,
+    );
+    expect(nodes[0].children![0].attrs?.value).toBe('&lt;div&gt; &amp; &quot; &apos; &#39; &#x27;');
+  });
+
   it('leaves HTML entities when escapeText is false', () => {
     const nodes = htmlToMiniNodes('<span>&amp; &lt;</span>', false);
     expect(nodes[0].children![0].attrs?.value).toBe('&amp; &lt;');
@@ -573,6 +581,25 @@ describe('CodeHighlight', () => {
 
     expect(json).toContain("'quoted'");
     expect(json).not.toContain('&#x27;');
+  });
+
+  it('keeps numeric entities outside the Unicode range as literal text instead of throwing', () => {
+    const nodes = htmlToMiniNodes('<span>a &#99999999; b &#x110000; c &#65;</span>', true);
+    expect(nodes[0].children![0].attrs?.value).toBe('a &#99999999; b &#x110000; c A');
+  });
+
+  it('preserves literal HTML entities inside highlighted code', async () => {
+    const { default: CodeHighlight } = await import('../plugins/CodeHighlight/index.js');
+    const md = new XMarkdownMini({ extensions: [CodeHighlight()], escapeText: false });
+    const nodes = md.renderNodes({
+      content: '```js\nconst html = "&lt;div&gt; &amp; &#x27;";\n```',
+      platform: 'alipay',
+    });
+    const codeNode = nodes[0].children?.[0];
+    const json = JSON.stringify(codeNode);
+
+    expect(json).toContain('&lt;div&gt; &amp; &#x27;');
+    expect(json).not.toContain('<div>');
   });
 
   it('falls back to default when no language specified', async () => {
