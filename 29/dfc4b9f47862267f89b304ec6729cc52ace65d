@@ -1,0 +1,29 @@
+changelog/CHANGELOG.en-US.md
+  s_d38149cae670a4::t_9929abebbb5042 11-16
+changelog/CHANGELOG.zh-CN.md
+  s_d38149cae670a4::t_f71dc43c60f3e0 11-16
+docs-site/public/site.js
+  s_d38149cae670a4::t_24f0ee12418e43 896
+examples/alipay/package.json
+  s_d38149cae670a4::t_36c71b7df4dd6e 6
+examples/wechat/package.json
+  s_d38149cae670a4::t_b392989a7f6b48 10
+package.json
+  s_d38149cae670a4::t_2c247d2288003a 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29dfc4b9f47862267f89b304ec6729cc52ace65d",
+  "prompts": {},
+  "sessions": {
+    "s_d38149cae670a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "237b8b9c-6c0e-427d-a44d-2cfcfd7c8d57",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
