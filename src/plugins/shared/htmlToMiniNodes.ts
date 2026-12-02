@@ -8,6 +8,14 @@ const CLOSE_TAG_RE = /<\/(\w+)\s*>/y;
 const OPEN_TAG_RE = /<(\w+)((?:\s+[^>]*?)?)(\/?)>/y;
 const KATEX_CLOSE_SPAN_RE = /<\/span\s*>/iy;
 const KATEX_OPEN_SPAN_RE = /<span[\s>]/iy;
+const HTML_ENTITY_RE = /&(?:amp|lt|gt|quot|apos|#(\d+)|#[xX]([\da-fA-F]+));/g;
+const NAMED_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&apos;': "'",
+};
 
 /**
  * Lightweight HTML → MiniNode parser.
@@ -24,19 +32,20 @@ export function htmlToMiniNodes(html: string, escapeText: boolean): MiniNode[] {
   const stack: MiniNode[] = [root];
   let i = 0;
 
-  // Minimal HTML entity decode for text content
+  // Minimal single-pass HTML entity decode for text content
   function decode(s: string): string {
     if (!escapeText) return s;
-    return s
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_match, value) => String.fromCodePoint(Number(value)))
-      .replace(/&#x([\da-f]+);/gi, (_match, value) =>
-        String.fromCodePoint(parseInt(value, 16)),
-      );
+    return s.replace(HTML_ENTITY_RE, (match, dec?: string, hex?: string) => {
+      if (dec !== undefined) {
+        const cp = Number(dec);
+        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      }
+      if (hex !== undefined) {
+        const cp = parseInt(hex, 16);
+        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      }
+      return NAMED_ENTITIES[match] ?? match;
+    });
   }
 
   // Map common HTML tags to mini-program–friendly names.
