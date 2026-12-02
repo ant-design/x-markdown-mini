@@ -353,7 +353,7 @@ export class StreamingProcessor<T = unknown> {
     for (let i = lineStart; i <= text.length; i++) {
       if (i === text.length || text[i] === '\n') {
         const line = text.slice(lineStart, i);
-        const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+        const fence = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/.exec(line);
         if (fence) {
           const marker = fence[1];
           const rest = fence[2];

@@ -299,6 +299,30 @@ describe('StreamingProcessor — advanceCommit + fence handling (sync mode)', ()
     expect(textContent(last)).toContain('line 2');
   });
 
+  it('keeps a fenced code block with CRLF line endings as one block', () => {
+    const md = '```js\r\nconst a = 1;\r\n\r\n\r\nconst b = 2;\r\n```\r\n';
+    const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
+    proc.handleContentUpdate(md);
+    proc.runRenderLoop(false);
+    const last = collector.patches[collector.patches.length - 1];
+    expect(last).toHaveLength(1);
+    expect(last[0].name).toBe('pre');
+    expect(textContent(last)).toContain('const a = 1;');
+    expect(textContent(last)).toContain('const b = 2;');
+  });
+
+  it('keeps a longer CRLF fence open on an inner shorter fence and closes it on a matching one', () => {
+    const md = '````text\r\n```js\r\nA\r\n\r\n\r\nB\r\n```\r\n````\r\n';
+    const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
+    proc.handleContentUpdate(md);
+    proc.runRenderLoop(false);
+    const last = collector.patches[collector.patches.length - 1];
+    expect(last).toHaveLength(1);
+    expect(last[0].name).toBe('pre');
+    expect(textContent(last)).toContain('A');
+    expect(textContent(last)).toContain('B');
+  });
+
   it('does not treat a triple-backtick inline code span as an opening code fence', () => {
     const md = '```inline```\n\n\nTail';
     const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
