@@ -8,6 +8,12 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.1.2
+
+`2026-12-02`
+
+- **Fixed**: `htmlToMiniNodes` decoded HTML entities in text twice (#24). Text that was already escaped, such as `&amp;lt;div&amp;gt;` (the literal text `&lt;div&gt;`), turned into a real `<div>`, so a code block containing `&lt;div&gt;` showed `<div>`. A numeric entity outside the Unicode range (e.g. `&#99999999;`) made rendering throw a `RangeError`. Entities are now decoded in a single pass, and out-of-range numeric entities are kept as literal text. Correctly escaped entities decode exactly as before.
+
 ## 1.1.1
 
 `2026-10-25`
