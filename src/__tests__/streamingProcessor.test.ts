@@ -273,6 +273,44 @@ describe('StreamingProcessor — advanceCommit + fence handling (sync mode)', ()
     expect(collector.completed).toBe(true);
     expect(collector.patches[collector.patches.length - 1].some((n) => n.name === 'pre')).toBe(true);
   });
+
+  it('does not close a 4-backtick fence on an inner 3-backtick fence or commit inside it', () => {
+    const md = '````markdown\n```js\nconst a = 1;\n\n\nconst b = 2;\n```\n````\n';
+    const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
+    proc.handleContentUpdate(md);
+    proc.runRenderLoop(false);
+    const last = collector.patches[collector.patches.length - 1];
+    expect(last).toHaveLength(1);
+    expect(last[0].name).toBe('pre');
+    expect(last[0].attrs?.lang).toBe('markdown');
+    expect(textContent(last)).toContain('const a = 1;');
+    expect(textContent(last)).toContain('const b = 2;');
+  });
+
+  it('does not treat a fence line with trailing info text as a closing fence', () => {
+    const md = '```text\n```js\nline 1\n\n\nline 2\n```\n';
+    const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
+    proc.handleContentUpdate(md);
+    proc.runRenderLoop(false);
+    const last = collector.patches[collector.patches.length - 1];
+    expect(last).toHaveLength(1);
+    expect(last[0].name).toBe('pre');
+    expect(textContent(last)).toContain('line 1');
+    expect(textContent(last)).toContain('line 2');
+  });
+
+  it('does not treat a triple-backtick inline code span as an opening code fence', () => {
+    const md = '```inline```\n\n\nTail';
+    const { proc, collector } = make({ chunkDelay: 0, charDelay: 0 });
+    proc.handleContentUpdate(md);
+    proc.runRenderLoop(true);
+    const firstNode = collector.patches[collector.patches.length - 1][0];
+    proc.handleContentUpdate(`${md} updated`);
+    proc.runRenderLoop(true);
+    const last = collector.patches[collector.patches.length - 1];
+    expect(last[0]).toBe(firstNode);
+    expect(last[0].name).toBe('p');
+  });
 });
 
 describe('StreamingProcessor — config propagation', () => {

@@ -93,6 +93,7 @@ export class StreamingProcessor<T = unknown> {
   /** Whether the character at committedLen is inside a fenced code block (used for incremental scanning). */
   private committedInFence = false;
   private committedFenceChar = '';
+  private committedFenceLen = 0;
 
   private pendingChunks: string[] = [];
   private chunkIndex = 0;
@@ -155,6 +156,7 @@ export class StreamingProcessor<T = unknown> {
     this.committedLen = 0;
     this.committedInFence = false;
     this.committedFenceChar = '';
+    this.committedFenceLen = 0;
     this.cancelScheduledRender();
   }
 
@@ -333,6 +335,7 @@ export class StreamingProcessor<T = unknown> {
 
     let inFence = this.committedInFence;
     let fenceChar = this.committedFenceChar;
+    let fenceLen = this.committedFenceLen;
     let lineStart = this.committedLen;
 
     if (this.committedLen > 0) {
@@ -344,19 +347,30 @@ export class StreamingProcessor<T = unknown> {
     let lastSafe = -1;
     let lastSafeInFence = false;
     let lastSafeFenceChar = '';
+    let lastSafeFenceLen = 0;
     let prevBlank = false;
 
     for (let i = lineStart; i <= text.length; i++) {
       if (i === text.length || text[i] === '\n') {
         const line = text.slice(lineStart, i);
-        const fence = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+        const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
         if (fence) {
+          const marker = fence[1];
+          const rest = fence[2];
           if (!inFence) {
-            inFence = true;
-            fenceChar = fence[1][0];
-          } else if (fence[1][0] === fenceChar) {
+            if (marker[0] !== '`' || !rest.includes('`')) {
+              inFence = true;
+              fenceChar = marker[0];
+              fenceLen = marker.length;
+            }
+          } else if (
+            marker[0] === fenceChar &&
+            marker.length >= fenceLen &&
+            /^[ \t]*\r?$/.test(rest)
+          ) {
             inFence = false;
             fenceChar = '';
+            fenceLen = 0;
           }
         }
         const isBlank = line.trim() === '';
@@ -364,6 +378,7 @@ export class StreamingProcessor<T = unknown> {
           lastSafe = i === text.length ? i : i + 1;
           lastSafeInFence = inFence;
           lastSafeFenceChar = fenceChar;
+          lastSafeFenceLen = fenceLen;
         }
         prevBlank = isBlank && !inFence;
         lineStart = i + 1;
@@ -377,6 +392,7 @@ export class StreamingProcessor<T = unknown> {
       this.committedLen = lastSafe;
       this.committedInFence = lastSafeInFence;
       this.committedFenceChar = lastSafeFenceChar;
+      this.committedFenceLen = lastSafeFenceLen;
     }
   }
 
