@@ -149,17 +149,20 @@ function blockStart(src: string): number | undefined {
 }
 
 function inlineStart(src: string): number | undefined {
-  const dollarIndex = src.indexOf('$');
-  const parenIndex = src.indexOf('\\(');
-  if (dollarIndex === -1 && parenIndex === -1) return undefined;
-  const index = Math.min(
-    dollarIndex === -1 ? Infinity : dollarIndex,
-    parenIndex === -1 ? Infinity : parenIndex,
-  );
-  // Verify the match is actually valid at this position
-  const possible = src.slice(index);
-  if (possible.match(inlineRule)) return index;
-  // If not valid at first '$', skip past it and try from next occurrence
+  let from = 0;
+  while (from < src.length) {
+    const dollarIndex = src.indexOf('$', from);
+    const parenIndex = src.indexOf('\\(', from);
+    if (dollarIndex === -1 && parenIndex === -1) return undefined;
+    const index = Math.min(
+      dollarIndex === -1 ? Infinity : dollarIndex,
+      parenIndex === -1 ? Infinity : parenIndex,
+    );
+    // Verify the match is actually valid at this position
+    if (inlineRule.test(src.slice(index))) return index;
+    // If not valid at this position, skip past it and try from next occurrence
+    from = index + 1;
+  }
   return undefined;
 }
 

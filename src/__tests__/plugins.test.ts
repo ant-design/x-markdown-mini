@@ -289,6 +289,20 @@ describe('Latex — tokenizer', () => {
     expect(types).toContain('inlineKatex');
   });
 
+  it('skips an earlier unmatched $ and tokenizes later inline math (LF and CRLF)', async () => {
+    const { default: Latex } = await import('../plugins/Latex/index.js');
+    const md = new XMarkdownMini({ extensions: [Latex()] });
+
+    for (const eol of ['\n', '\r\n']) {
+      const tokens = md.parse(`Price is $5${eol}Formula: $x^2$`);
+      expect(tokens.map((t) => t.type)).toEqual(['paragraph']);
+      expect((tokens[0] as any).tokens).toEqual([
+        expect.objectContaining({ type: 'text', text: 'Price is $5\nFormula: ' }),
+        expect.objectContaining({ type: 'inlineKatex', raw: '$x^2$', text: 'x^2', displayMode: false }),
+      ]);
+    }
+  });
+
   it('keeps double-dollar math in a sentence inline', async () => {
     const { default: Latex } = await import('../plugins/Latex/index.js');
     const md = new XMarkdownMini({ extensions: [Latex()] });
