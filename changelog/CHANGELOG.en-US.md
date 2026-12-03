@@ -8,6 +8,12 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.1.3
+
+`2026-12-03`
+
+- **Fixed**: while streaming, fenced code blocks were detected in a way that did not follow CommonMark, so a block could be split into several nodes mid-content (#26). A longer fence was closed early by an inner shorter fence (a ``` block inside a ```` block); a fence line with trailing info text (such as ```js) inside a block was treated as a closing fence; and an inline code span (such as ```inline```) was treated as an opening fence. The opening fence length is now tracked and the CommonMark §4.5 closing rules are applied — a closing fence must use the same character, be at least as long, and have only spaces or tabs after it, and a backtick fence with a backtick in its info string is not an opening fence. Fence lines with CRLF line endings are recognized again.
+
 ## 1.1.2
 
 `2026-12-02`
