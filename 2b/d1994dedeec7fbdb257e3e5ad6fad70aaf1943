@@ -1,0 +1,21 @@
+changelog/CHANGELOG.en-US.md
+  s_03389645742166::t_9cda9ac37a6c35 16
+changelog/CHANGELOG.zh-CN.md
+  s_03389645742166::t_79831916cb40a1 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2bd1994dedeec7fbdb257e3e5ad6fad70aaf1943",
+  "prompts": {},
+  "sessions": {
+    "s_03389645742166": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fc8d8d2-2587-4e77-bbfb-7fff7301540e",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
