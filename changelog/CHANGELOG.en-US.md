@@ -13,6 +13,7 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 `2026-12-03`
 
 - **Fixed**: while streaming, fenced code blocks were detected in a way that did not follow CommonMark, so a block could be split into several nodes mid-content (#26). A longer fence was closed early by an inner shorter fence (a ``` block inside a ```` block); a fence line with trailing info text (such as ```js) inside a block was treated as a closing fence; and an inline code span (such as ```inline```) was treated as an opening fence. The opening fence length is now tracked and the CommonMark §4.5 closing rules are applied — a closing fence must use the same character, be at least as long, and have only spaces or tabs after it, and a backtick fence with a backtick in its info string is not an opening fence. Fence lines with CRLF line endings are recognized again.
+- **Fixed**: with the Latex plugin, an unmatched `$` in the text (such as a price `$5`) hid every inline formula after it (#27). `inlineStart` only checked the first `$` / `\(` and gave up if it was not a valid opening; it now keeps scanning to the next candidate delimiter until a valid inline-math start is found. Works for both LF and CRLF.
 
 ## 1.1.2
 
