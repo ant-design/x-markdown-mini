@@ -1,0 +1,35 @@
+docs-site/docs/docs/api.en-US.md
+  s_135e8445b341a1::t_1015f19069ed19 81
+docs-site/docs/docs/api.md
+  s_135e8445b341a1::t_8413fb8741d87b 81
+package-lock.json
+  s_135e8445b341a1::t_144ec336dd9b4e 3,9,18,2832-2844
+package.json
+  s_135e8445b341a1::t_3d3bc875a63b21 75
+scripts/check-bundle.mjs
+  s_135e8445b341a1::t_869f0b496f4292 69-73,75
+src/XMarkdownMini.ts
+  s_135e8445b341a1::t_1c5c6383eb6d3a 2,38-43,222-225,228
+src/__tests__/cjkFriendly.test.ts
+  s_135e8445b341a1::t_980334dfddac3c 1-153
+src/extensions/cjkFriendly.ts
+  s_135e8445b341a1::t_ec43515c613100 1-42
+tsup.config.ts
+  s_135e8445b341a1::t_73081ad8450e9e 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9eaba2f93d369dfa8200edae1623646127d08cb",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
