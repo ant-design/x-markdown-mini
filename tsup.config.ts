@@ -77,7 +77,7 @@ export default defineConfig([
     sourcemap: false,
     splitting: false,
     target: MINI_PROGRAM_TARGET,
-    noExternal: ['marked', 'remend'],
+    noExternal: ['marked', 'marked-cjk-friendly', 'remend'],
   },
   // 2) shared helpers（仅主 dist；miniprogram_dist 副本由 copy-miniprogram-dist.mjs 生成）
   {

@@ -1,4 +1,5 @@
 import { Marked, type MarkedExtension, type MarkedOptions, type Token, type Tokens } from 'marked';
+import { createCjkFriendlyExtension } from './extensions/cjkFriendly.js';
 import { detailsExtension } from './extensions/details.js';
 import { getPlatformRenderer, resolvePlatform } from './platforms/index.js';
 import { StreamingProcessor } from './streaming/StreamingProcessor.js';
@@ -34,6 +35,12 @@ export interface XMarkdownMiniOptions {
   gfm?: boolean;
   /** 软换行 \n 解析为 <br>（默认 false） */
   breaks?: boolean;
+  /**
+   * 让加粗、斜体、删除线在中日韩文字旁正常生效（默认 true）。CommonMark 下
+   * `**重点：**请注意` 这类以标点结尾且紧跟中文的写法不会加粗；开启后按标点处理
+   * 中日韩字符，纯英文内容解析不变。设为 false 严格遵循 CommonMark。
+   */
+  cjkFriendly?: boolean;
   /**
    * Per-instance extensions. Accepts either the colocated
    * `XMarkdownExtension` shape (tokenizer + `miniRenderer` / `renderer` on the
@@ -212,8 +219,13 @@ export class XMarkdownMini {
     // Built-in <details> block tokenizer registered FIRST: marked unshifts
     // block tokenizers per use() call, so later (user) registrations still
     // run before it and can take over the token.
+    // CJK-friendly emphasis goes before user extensions so their tokenizer
+    // overrides still win.
+    const cjkFriendlyExtension =
+      opts.cjkFriendly === false ? undefined : createCjkFriendlyExtension();
     const allMarkedExtensions: MarkedExtension[] = [
       detailsExtension as MarkedExtension,
+      ...(cjkFriendlyExtension ? [cjkFriendlyExtension] : []),
       ...(directExtensions as MarkedExtension[]),
       ...(this.componentsExtension ? [this.componentsExtension as MarkedExtension] : []),
     ];
