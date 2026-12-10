@@ -29,7 +29,7 @@
 
 - 🚀 为速度而生 —— 底层编译器直接 lex 成 token，无长期缓存、无阻塞。
 - 🤖 流式友好，为 LLM Markdown 边出边渲而设计。
-- ⚖️ 轻量 —— 内置 `marked` lexer，ESM 整库约 103 KB / gzip 约 25 KB，ES2018 下限。
+- ⚖️ 轻量 —— 内置 `marked` lexer，ESM 整库约 137 KB / gzip 约 33 KB，ES2018 下限。
 - 📱 跨端 —— 当前支持微信与支付宝，统一组件路径，运行时自动识别。
 - 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，天然支持逐节点动画。
 - 🔧 丰富插件 —— 按需加载 LaTeX（KaTeX）与代码高亮（highlight.js），绝不进入主包。
