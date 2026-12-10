@@ -71,14 +71,20 @@ describe('cjkFriendly', () => {
       '~~.~~*',
       ' ~_*~a(,, ',
       ',],`~_~b',
+      // Non-ASCII but not CJK.
+      '~*~é',
+      'é~*~',
+      '**x:**é',
+      'café**(x)**',
+      '😀**(code)**',
     ];
     for (const md of cases) {
       expect(new XMarkdownMini().parse(md)).toEqual(new XMarkdownMini({ cjkFriendly: false }).parse(md));
     }
   });
 
-  it('leaves random ASCII-only input untouched', () => {
-    const alphabet = ['*', '~', '_', 'a', 'b', '.', ',', ' ', '(', ')', '!', '`', '[', ']'];
+  it('leaves random input without CJK untouched', () => {
+    const alphabet = ['*', '~', '_', 'a', 'b', '.', ',', ' ', '(', ')', '!', '`', '[', ']', 'é', '😀'];
     let seed = 30;
     const random = () => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -98,6 +104,8 @@ describe('cjkFriendly', () => {
     expect(emphasisOf('**`code`**\u{30000}')).toEqual(['strong:`code`']);
     expect(emphasisOf('\u{20000}**(code)**')).toEqual(['strong:(code)']);
     expect(emphasisOf('漢\uFE00**(code)**')).toEqual(['strong:(code)']);
+    expect(emphasisOf('漢\u{E0100}**(code)**')).toEqual(['strong:(code)']);
+    expect(emphasisOf('**x:**\u{30000}')).toEqual(['strong:x:']);
   });
 
   it('never parses a subtree twice on deeply nested emphasis', () => {
