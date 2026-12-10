@@ -1,0 +1,27 @@
+changelog/CHANGELOG.en-US.md
+  s_135e8445b341a1::t_c5ce86f6a12c54 15-16
+changelog/CHANGELOG.zh-CN.md
+  s_135e8445b341a1::t_224e1977507a7c 15-16
+docs-site/docs/docs/api.en-US.md
+  s_135e8445b341a1::t_7e5629e56880d0 81
+docs-site/docs/docs/api.md
+  s_135e8445b341a1::t_ea9b63145c41dd 81
+src/XMarkdownMini.ts
+  s_135e8445b341a1::t_aeaf7d12c98953 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dfa7f60c7fe7c64dd5978e480cda074d59e0ef26",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
