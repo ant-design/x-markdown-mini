@@ -1,0 +1,24 @@
+src/extensions/cjkFriendly.ts
+  s_135e8445b341a1::t_a55e2476027fa1 4-6,8,10-11,17,21,33-40,42-44,58,60-74,80
+src/__tests__/cjkFriendly.test.ts
+  s_135e8445b341a1::t_46a3b170df8e6d 97-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f099dae68f8cd08592fa3287a5c0fa815ad367c",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a55e2476027fa1": 27
+  }
+}
