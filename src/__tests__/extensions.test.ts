@@ -105,8 +105,7 @@ describe('XMarkdownMini — extensions', () => {
 
   it('per-call tokenizer overrides do not leak after completion', () => {
     // Constructor-level tokenizer override forces defaults.tokenizer to exist,
-    // so the per-call use() mutates that instance in place — the case the
-    // snapshot in applyPerCallExtensions must deep-clone to restore.
+    // so a per-call use() on the shared instance would mutate it in place.
     const passthrough: MarkedExtension = { tokenizer: { br: () => false } };
     const shoutCodespan: MarkedExtension = {
       tokenizer: {
@@ -136,6 +135,22 @@ describe('XMarkdownMini — extensions', () => {
     const afterPara = after.find((t) => t.type === 'paragraph') as Tokens.Paragraph;
     const afterCode = (afterPara.tokens ?? []).find((t) => t.type === 'codespan') as Tokens.Codespan;
     expect(afterCode.text).toBe('code');
+  });
+
+  it('nested emphasis recovers after a per-call emStrong override', () => {
+    // Tokenizer overrides (here the default CJK-friendly emStrong) wrap the
+    // instance they were registered on; the restored tokenizer must recurse
+    // through its own lexer, not the per-call one.
+    const strongTypes = (tokens: Token[]) => {
+      const para = tokens.find((t) => t.type === 'paragraph') as Tokens.Paragraph;
+      return JSON.stringify(para.tokens, (key, value) => (key === 'raw' || key === 'text' ? undefined : value));
+    };
+    const content = '**outer *inner***';
+    const expected = strongTypes(new XMarkdownMini().parse(content));
+    const md = new XMarkdownMini();
+    md.renderTokens({ content, extensions: [{ tokenizer: { emStrong: () => undefined } }] });
+    expect(strongTypes(md.parse(content))).toBe(expected);
+    expect(expected).toContain('"em"');
   });
 
   it('no extensions: legacy XMarkdownMini behavior preserved (mention is plain text)', () => {
