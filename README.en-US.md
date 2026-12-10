@@ -29,7 +29,7 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 
 - 🚀 Born for speed — a low-level compiler that lexes to tokens, no long-term caching or blocking.
 - 🤖 Streaming-friendly, purpose-built for rendering LLM Markdown as it arrives.
-- ⚖️ Lightweight — built-in `marked` lexer, ~103 KB ESM / ~25 KB gzip, ES2018 floor.
+- ⚖️ Lightweight — built-in `marked` lexer, ~137 KB ESM / ~33 KB gzip, ES2018 floor.
 - 📱 Cross-platform — WeChat & Alipay today, one component path, automatic runtime detection.
 - 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, per-node animation friendly.
 - 🔧 Rich plugins — on-demand LaTeX (KaTeX) and code highlighting (highlight.js), never in the core bundle.

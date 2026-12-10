@@ -1,4 +1,5 @@
 import { Marked, type MarkedExtension, type MarkedOptions, type Token, type Tokens } from 'marked';
+import { createCjkFriendlyExtension } from './extensions/cjkFriendly.js';
 import { detailsExtension } from './extensions/details.js';
 import { getPlatformRenderer, resolvePlatform } from './platforms/index.js';
 import { StreamingProcessor } from './streaming/StreamingProcessor.js';
@@ -34,6 +35,12 @@ export interface XMarkdownMiniOptions {
   gfm?: boolean;
   /** 软换行 \n 解析为 <br>（默认 false） */
   breaks?: boolean;
+  /**
+   * 让加粗、斜体、删除线在中日韩文字旁正常生效（默认 true）。CommonMark 下
+   * `**重点：**请注意` 这类以标点结尾且紧跟中文的写法不会加粗；开启后按标点处理
+   * 中日韩字符，纯英文内容解析不变。设为 false 严格遵循 CommonMark。
+   */
+  cjkFriendly?: boolean;
   /**
    * Per-instance extensions. Accepts either the colocated
    * `XMarkdownExtension` shape (tokenizer + `miniRenderer` / `renderer` on the
@@ -178,6 +185,8 @@ export class XMarkdownMini {
   private readonly codeHeader: boolean | CodeHeaderRenderer | undefined;
   private readonly tableHeader: boolean | TableHeaderRenderer | undefined;
   private readonly marked: Marked;
+  /** Extensions the shared `marked` instance was built from. */
+  private readonly markedExtensions: readonly MarkedExtension[];
   private activeTokenStreamDefaults: MarkedOptions | null = null;
   private activeNodeStreamDefaults: MarkedOptions | null = null;
   /** Instance-level user extensions (from constructor options). */
@@ -212,8 +221,13 @@ export class XMarkdownMini {
     // Built-in <details> block tokenizer registered FIRST: marked unshifts
     // block tokenizers per use() call, so later (user) registrations still
     // run before it and can take over the token.
+    // CJK-friendly emphasis goes before user extensions so their tokenizer
+    // overrides still win.
+    const cjkFriendlyExtension =
+      opts.cjkFriendly === false ? undefined : createCjkFriendlyExtension();
     const allMarkedExtensions: MarkedExtension[] = [
       detailsExtension as MarkedExtension,
+      ...(cjkFriendlyExtension ? [cjkFriendlyExtension] : []),
       ...(directExtensions as MarkedExtension[]),
       ...(this.componentsExtension ? [this.componentsExtension as MarkedExtension] : []),
     ];
@@ -227,6 +241,7 @@ export class XMarkdownMini {
     // correctly skips them.
     this.extensions = directExtensions as XMarkdownExtension[];
 
+    this.markedExtensions = allMarkedExtensions;
     this.marked = new Marked(...allMarkedExtensions);
   }
 
@@ -252,45 +267,24 @@ export class XMarkdownMini {
   }
 
   /**
-   * Register per-call extensions with the Marked instance and return a
-   * snapshot of the previous defaults so they can be restored after the call.
+   * Switch the Marked instance to defaults that include the per-call
+   * extensions and return the previous defaults so they can be restored.
    * Returns `null` if nothing to apply (no per-call extensions).
    */
   private applyPerCallExtensions(
     perCall?: (XMarkdownExtension | MarkedExtension)[],
   ): MarkedOptions | null {
     if (!perCall || perCall.length === 0) return null;
-    const saved = { ...this.marked.defaults };
-    // marked's use() mutates an existing defaults.extensions container in
-    // place (tokenizers are unshifted into its arrays). Since the built-in
-    // details extension guarantees the container exists, a shallow defaults
-    // spread would alias the mutated container and restore nothing — clone
-    // its arrays/maps into the snapshot so restoreDefaults really reverts.
-    const ext = this.marked.defaults.extensions;
-    if (ext) {
-      saved.extensions = {
-        ...ext,
-        ...(ext.block ? { block: [...ext.block] } : {}),
-        ...(ext.inline ? { inline: [...ext.inline] } : {}),
-        ...(ext.startBlock ? { startBlock: [...ext.startBlock] } : {}),
-        ...(ext.startInline ? { startInline: [...ext.startInline] } : {}),
-        renderers: { ...ext.renderers },
-        childTokens: { ...ext.childTokens },
-      };
-    }
-    // use() likewise mutates existing defaults.renderer / defaults.tokenizer
-    // class instances in place (override slots are written onto the instance).
-    // Clone them preserving the prototype — a plain object spread would drop
-    // the prototype methods and break rendering after restore.
-    const cloneInstance = <T extends object>(o: T): T =>
-      Object.assign(Object.create(Object.getPrototypeOf(o)), o);
-    if (this.marked.defaults.renderer) {
-      saved.renderer = cloneInstance(this.marked.defaults.renderer);
-    }
-    if (this.marked.defaults.tokenizer) {
-      saved.tokenizer = cloneInstance(this.marked.defaults.tokenizer);
-    }
-    this.marked.use(...(perCall as MarkedExtension[]));
+    // marked's use() wraps tokenizers and renderers in closures bound to the
+    // instance being extended, so a cloned snapshot can't undo it: restored
+    // wrappers would still recurse through the per-call lexer. Build the
+    // per-call defaults on a throwaway instance instead and swap them in;
+    // the shared defaults are never mutated, so restoring is exact.
+    const saved = this.marked.defaults;
+    this.marked.defaults = new Marked(
+      ...this.markedExtensions,
+      ...(perCall as MarkedExtension[]),
+    ).defaults;
     return saved;
   }
 

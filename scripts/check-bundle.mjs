@@ -66,10 +66,13 @@ const BUDGETS = [
   // raw +~1.3 KB / gzip +~0.4 KB: built-in <details> block tokenizer +
   //   'details' MiniNode mapping + per-call extension snapshot deep-clone.
   //   Measured mjs raw ~124.29 KB / gzip ~30.40 KB, index.js ~125.81 KB.
-  { file: 'index.mjs', rawMax: 126 * KB, gzipMax: 31 * KB },
-  { file: 'index.js', rawMax: 128 * KB, gzipMax: 32 * KB },
+  // raw +~11 KB / gzip +~2.5 KB: bundled marked-cjk-friendly (CJK code-point
+  //   table + CJK-aware emStrong/del delimiter regexes). Measured mjs raw
+  //   ~136.67 KB / gzip ~33.11 KB, index.js ~138.19 KB / ~33.59 KB.
+  { file: 'index.mjs', rawMax: 138 * KB, gzipMax: 34 * KB },
+  { file: 'index.js', rawMax: 140 * KB, gzipMax: 34 * KB },
   // 微信专用主库副本（通过 package.json#miniprogram 进入）
-  { file: 'miniprogram_dist/index.js', rawMax: 128 * KB, gzipMax: 32 * KB },
+  { file: 'miniprogram_dist/index.js', rawMax: 140 * KB, gzipMax: 34 * KB },
   // 共享 helper（alipay 包根 + wechat 包根 各一份）。JS 接入复用时间戳
   // 动画协调器完整内联后约 7.59 KB，只让新增字符渐显，避免微信旧字符重复播放；
   // 入口必须自包含，不能留下未发布的 ./textAnimation.js require。
