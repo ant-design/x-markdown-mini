@@ -1,0 +1,29 @@
+src/__tests__/cjkFriendly.test.ts
+  s_135e8445b341a1::t_9ffd36450a797e 69-73,80-96
+src/extensions/cjkFriendly.ts
+  s_f3dfe1c27f81d2::t_402ea910f52922 6-26,34-39,60-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e25b3a6e808897145da31828e8c358d70672ed9a",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    },
+    "s_f3dfe1c27f81d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4c61906c-229a-4688-a6b2-1d3c14a9d95f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
