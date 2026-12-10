@@ -78,7 +78,7 @@ render({
 
 ## 低层 API
 
-- `new XMarkdownMini({ escapeText?, streamingFixup?, gfm?, breaks?, cjkFriendly?, extensions?, components? })` — 创建隔离实例。`extensions` 接收 `XMarkdownExtension[]` 或 `MarkedExtension[]`；`cjkFriendly`（默认 `true`）让 `**重点：**请注意` 这类紧跟中日韩文字的加粗、斜体、删除线生效，纯英文解析不变，设为 `false` 严格遵循 CommonMark
+- `new XMarkdownMini({ escapeText?, streamingFixup?, gfm?, breaks?, cjkFriendly?, extensions?, components? })` — 创建隔离实例。`extensions` 接收 `XMarkdownExtension[]` 或 `MarkedExtension[]`；`cjkFriendly`（默认 `true`）让 `**重点：**请注意` 这类紧跟中日韩文字的加粗、斜体、删除线生效，纯英文解析不变，设为 `false` 关闭该扩展、使用 marked 默认的强调规则
 - `md.parse(markdown): Token[]` — 直接拿 marked token
 - `tokensToWechatNodes(tokens, ctx): MiniNode[]` — Token[] 转微信节点
 - `tokensToAlipayNodes(tokens, ctx): MiniNode[]` — Token[] 转支付宝节点

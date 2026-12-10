@@ -12,8 +12,8 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 `2026-12-10`
 
-- **Added**: emphasis next to Chinese, Japanese or Korean text now renders by default (#30). CommonMark only lets `**` / `*` / `~~` close when the outer side is whitespace or punctuation, so `` **`code`**后文 `` and `**[链接](url)**后文` stayed literal and flickered while streaming. [marked-cjk-friendly](https://github.com/tats-u/markdown-cjk-friendly) is now built in and treats CJK characters like punctuation for that check; ASCII-only input parses exactly as before. A new `cjkFriendly` option (pass `false`) follows CommonMark strictly. If the extension throws, marked's own rules are used. The main bundle grows by about 11 KB (about 2.5 KB gzip).
-- **Fixed**: per-call extensions passed to `renderTokens` / `render` leaked past the call, so later parses lost the inner emphasis of nested markup such as `**outer *inner***` (#30). Per-call extensions now run on a separate marked instance and never modify the shared defaults.
+- **Added**: emphasis next to Chinese, Japanese or Korean text now renders by default (#30). CommonMark only lets `**` / `*` / `~~` close when the outer side is whitespace or punctuation, so `**“引号”**后文` and `前文**（括号）**后文` stayed literal and flickered while streaming. [marked-cjk-friendly](https://github.com/tats-u/markdown-cjk-friendly) is now built in and treats CJK characters like punctuation for that check; ASCII-only input parses exactly as before. A new `cjkFriendly` option (pass `false`) turns the extension off and restores marked's default emphasis rules. If the extension throws, marked's own rules are used. The main bundle grows by about 11 KB (about 2.5 KB gzip).
+- **Fixed**: per-call extensions passed to `renderTokens` / `render` leaked past the end of the call (or of the stream, when streaming), so later parses lost the inner emphasis of nested markup such as `**outer *inner***` (#30). Per-call extensions now run on a separate marked instance, and the shared defaults are restored exactly once the call (or stream) ends.
 
 ## 1.1.3
 
