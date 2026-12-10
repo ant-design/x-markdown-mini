@@ -38,7 +38,7 @@ export interface XMarkdownMiniOptions {
   /**
    * 让加粗、斜体、删除线在中日韩文字旁正常生效（默认 true）。CommonMark 下
    * `**重点：**请注意` 这类以标点结尾且紧跟中文的写法不会加粗；开启后按标点处理
-   * 中日韩字符，纯英文内容解析不变。设为 false 严格遵循 CommonMark。
+   * 中日韩字符，纯英文内容解析不变。设为 false 关闭该扩展，使用 marked 默认的强调规则。
    */
   cjkFriendly?: boolean;
   /**

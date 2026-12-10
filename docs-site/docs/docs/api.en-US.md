@@ -78,7 +78,7 @@ Node-rendering entry point. In one-shot mode returns platform nodes; in streamin
 
 ## Low-level API
 
-- `new XMarkdownMini({ escapeText?, streamingFixup?, gfm?, breaks?, cjkFriendly?, extensions?, components? })` — create an isolated instance. `extensions` accepts `XMarkdownExtension[]` or `MarkedExtension[]`; `cjkFriendly` (default `true`) makes bold, italic and strikethrough work right next to CJK text such as `**重点：**请注意`, ASCII-only content is parsed as before, set `false` to follow CommonMark strictly
+- `new XMarkdownMini({ escapeText?, streamingFixup?, gfm?, breaks?, cjkFriendly?, extensions?, components? })` — create an isolated instance. `extensions` accepts `XMarkdownExtension[]` or `MarkedExtension[]`; `cjkFriendly` (default `true`) makes bold, italic and strikethrough work right next to CJK text such as `**重点：**请注意`, ASCII-only content is parsed as before, set `false` to turn the extension off and use marked's default emphasis rules
 - `md.parse(markdown): Token[]` — get marked tokens directly
 - `tokensToWechatNodes(tokens, ctx): MiniNode[]` — convert `Token[]` to WeChat nodes
 - `tokensToAlipayNodes(tokens, ctx): MiniNode[]` — convert `Token[]` to Alipay nodes
