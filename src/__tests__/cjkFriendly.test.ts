@@ -148,6 +148,7 @@ describe('cjkFriendly', () => {
       const oneShot = new XMarkdownMini().renderNodes({ content: doc, platform });
       expect(countNodes(latest)).toBe(6);
       expect(countNodes(oneShot)).toBe(6);
+      expect(latest).toEqual(oneShot);
     });
   });
 });
