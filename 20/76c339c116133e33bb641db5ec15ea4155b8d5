@@ -1,0 +1,21 @@
+src/XMarkdownMini.ts
+  s_135e8445b341a1::t_5ca4758b076aca 188-189,244,270-271,278-287
+src/__tests__/extensions.test.ts
+  s_135e8445b341a1::t_e59353dc91b742 108,140-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2076c339c116133e33bb641db5ec15ea4155b8d5",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
