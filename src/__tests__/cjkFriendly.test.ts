@@ -94,6 +94,28 @@ describe('cjkFriendly', () => {
     }
   });
 
+  it('handles astral Han and variation selectors next to delimiters', () => {
+    expect(emphasisOf('**`code`**\u{30000}')).toEqual(['strong:`code`']);
+    expect(emphasisOf('\u{20000}**(code)**')).toEqual(['strong:(code)']);
+    expect(emphasisOf('漢\uFE00**(code)**')).toEqual(['strong:(code)']);
+  });
+
+  it('never parses a subtree twice on deeply nested emphasis', () => {
+    for (const [left, right] of [
+      ['a ', ' a'],
+      ['中', '中'],
+    ]) {
+      let md = 'z';
+      for (let i = 0; i < 20; i += 1) {
+        const delimiter = i % 2 ? '*' : '**';
+        md = `${delimiter}${left}${md}${right}${delimiter}`;
+      }
+      const start = Date.now();
+      new XMarkdownMini().parse(md);
+      expect(Date.now() - start).toBeLessThan(1000);
+    }
+  });
+
   it('lets user extension tokenizers take precedence', () => {
     const md = '这是**加粗：**后文';
     const userOverride = {

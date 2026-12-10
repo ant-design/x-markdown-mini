@@ -1,27 +1,24 @@
 import type { MarkedExtension } from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
-type Tokenize = (...args: unknown[]) => unknown;
+type Token = { type?: unknown; raw?: unknown };
+type Tokenize = (this: TokenizerThis, src: string, maskedSrc: string, prevChar?: string) => unknown;
+type TokenizerThis = { lexer: { inlineTokens: (text: string) => unknown } };
 
-// Han, kana, Hangul, Bopomofo, CJK symbols / punctuation and fullwidth forms, plus astral Han.
-const CJK_CHAR =
-  /[\u1100-\u11FF\u2E80-\u2FDF\u3000-\u303F\u3040-\u30FF\u3100-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uA960-\uA97F\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]|[\uD840-\uD87F][\uDC00-\uDFFF]/;
+const NON_ASCII = /[^\x00-\x7F]/;
 
-/**
- * Whether a CJK character sits next to one of the token's delimiter runs, i.e.
- * whether the CJK-friendly flanking rules can decide differently at all.
- */
-function touchesCjk(raw: string, src: string, prevChar: string): boolean {
+/** Whether a non-ASCII character sits next to one of the token's delimiter runs. */
+function touchesNonAscii(raw: string, src: string, prevChar: string): boolean {
   const openMatch = /^[*_~]+/.exec(raw);
   const closeMatch = /[*_~]+$/.exec(raw);
   const open = openMatch ? openMatch[0].length : 0;
   const close = closeMatch ? closeMatch[0].length : 0;
   return [
-    prevChar.slice(-2),
+    prevChar,
     raw.slice(open, open + 2),
     raw.slice(Math.max(open, raw.length - close - 2), raw.length - close),
     src.slice(raw.length, raw.length + 2),
-  ].some((chars) => CJK_CHAR.test(chars));
+  ].some((chars) => NON_ASCII.test(chars));
 }
 
 /**
@@ -33,15 +30,18 @@ function touchesCjk(raw: string, src: string, prevChar: string): boolean {
  * bold (tail ends right after `**`) and `**` (the next CJK character arrives).
  * marked-cjk-friendly treats CJK characters like punctuation for that check.
  *
- * Its token is only used when a CJK character touches a delimiter run; for
- * everything else marked's own tokenizer decides. That keeps ASCII-only input
- * identical by construction — the extension's own `del` disagrees with GFM on
- * inputs such as `~.~*` — and leaves options such as `pedantic` untouched.
+ * Each call first runs the extension and marked's built-in tokenizer with
+ * child parsing stubbed out, so only the delimiter decision is compared:
+ * - same match (or no match): marked's own tokenizer handles it;
+ * - different match: the extension wins only when a non-ASCII character
+ *   touches a delimiter run, and only then are its children parsed.
+ * ASCII-only input is therefore identical to marked by construction (the
+ * extension's own `del` disagrees with GFM on inputs such as `~.~*`), options
+ * such as `pedantic` keep working, and no subtree is ever parsed twice.
  *
- * Its tokenizers mirror marked internals, so every failure degrades to marked's
- * own behaviour instead of breaking the render: if the factory throws, no
- * override is registered; if a tokenizer throws, it returns `false`, which
- * makes marked fall back to its built-in tokenizer.
+ * Failures degrade to marked's own behaviour instead of breaking the render:
+ * if the factory throws, no override is registered; if a tokenizer throws, it
+ * returns `false`, which makes marked fall back to its built-in tokenizer.
  */
 export function createCjkFriendlyExtension(): MarkedExtension | undefined {
   let tokenizer: Record<string, Tokenize> | undefined;
@@ -55,18 +55,27 @@ export function createCjkFriendlyExtension(): MarkedExtension | undefined {
   const safeTokenizer: Record<string, Tokenize> = {};
   for (const name of Object.keys(tokenizer)) {
     const tokenize = tokenizer[name];
-    safeTokenizer[name] = function (this: unknown, ...args: unknown[]) {
+    safeTokenizer[name] = function (src, maskedSrc, prevChar = '') {
       try {
-        const token = tokenize.apply(this, args) as { raw?: unknown } | undefined;
-        const src = String(args[0]);
-        const prevChar = typeof args[2] === 'string' ? args[2] : '';
-        return token && typeof token.raw === 'string' && touchesCjk(token.raw, src, prevChar)
-          ? token
-          : false;
+        const builtin = (Object.getPrototypeOf(this) as Record<string, Tokenize | undefined>)[name];
+        const lexer = this.lexer;
+        let mine: Token | undefined;
+        let base: Token | undefined;
+        this.lexer = Object.create(lexer, { inlineTokens: { value: () => [] } });
+        try {
+          mine = tokenize.call(this, src, maskedSrc, prevChar) as Token | undefined;
+          base = builtin ? (builtin.call(this, src, maskedSrc, prevChar) as Token | undefined) : undefined;
+        } finally {
+          this.lexer = lexer;
+        }
+        if (!mine || typeof mine.raw !== 'string') return false;
+        if (base && base.type === mine.type && base.raw === mine.raw) return false;
+        if (!touchesNonAscii(mine.raw, src, prevChar)) return false;
+        return tokenize.call(this, src, maskedSrc, prevChar);
       } catch (_error) {
         return false;
       }
     };
   }
-  return { tokenizer: safeTokenizer } as MarkedExtension;
+  return { tokenizer: safeTokenizer } as unknown as MarkedExtension;
 }
