@@ -9,25 +9,10 @@ type TokenizerThis = { lexer: { inlineTokens: (text: string) => unknown } };
 // merge only adds unassigned or CJK-specific code points, and the extension's token is only
 // taken when it disagrees with marked, which these extra code points cannot cause by themselves.
 const CJK =
-  /[\u1100-\u11ff\u20a9\u2329\u232a\u2630-\u2637\u268a-\u268f\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe10-\ufe6f\uff01-\uffee\u{16fe0}-\u{1b2ff}\u{1d300}-\u{1d37f}\u{1f1ae}\u{1f200}-\u{1f265}\u{1f7da}\u{20000}-\u{3fffd}]/u;
-
-const isHigh = (code: number) => code >= 0xd800 && code <= 0xdbff;
-const isLow = (code: number) => code >= 0xdc00 && code <= 0xdfff;
-
-/** The code point ending at `end`, looking past a variation selector like the extension does. */
-function codePointBefore(text: string, end: number): number | undefined {
-  let i = end - 1;
-  const code = text.charCodeAt(i);
-  if (code >= 0xfe00 && code <= 0xfe0f) i -= 1;
-  else if (text.charCodeAt(i - 1) === 0xdb40 && code >= 0xdd00 && code <= 0xddef) i -= 2;
-  if (i < 0) return undefined;
-  if (isLow(text.charCodeAt(i)) && isHigh(text.charCodeAt(i - 1))) return text.codePointAt(i - 1);
-  return text.charCodeAt(i);
-}
-
-function isCjk(codePoint: number | undefined): boolean {
-  return codePoint !== undefined && CJK.test(String.fromCodePoint(codePoint));
-}
+  '\\u1100-\\u11ff\\u20a9\\u2329\\u232a\\u2630-\\u2637\\u268a-\\u268f\\u2e80-\\ua4cf\\ua960-\\ua97f\\uac00-\\ud7ff\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uffee\\u{16fe0}-\\u{1b2ff}\\u{1d300}-\\u{1d37f}\\u{1f1ae}\\u{1f200}-\\u{1f265}\\u{1f7da}\\u{20000}-\\u{3fffd}';
+const CJK_START = new RegExp(`^[${CJK}]`, 'u');
+// A CJK character at the end, optionally followed by a variation selector (like the extension).
+const CJK_END = new RegExp(`[${CJK}](?:[\\ufe00-\\ufe0f]|[\\u{e0100}-\\u{e01ef}])?$`, 'u');
 
 /** Whether a CJK character sits next to one of the token's delimiter runs. */
 function touchesCjk(raw: string, src: string, maskedSrc: string, prevChar: string): boolean {
@@ -35,14 +20,15 @@ function touchesCjk(raw: string, src: string, maskedSrc: string, prevChar: strin
   const closeMatch = /[*_~]+$/.exec(raw);
   const open = openMatch ? openMatch[0].length : 0;
   const close = closeMatch ? closeMatch[0].length : 0;
-  // marked passes `prevChar` as one UTF-16 unit; recover the whole code point from `maskedSrc`.
+  // marked passes `prevChar` as one UTF-16 unit; look at the text before `src` instead, so a
+  // surrogate pair or a variation selector is read as a whole.
   const start = maskedSrc.length - src.length;
-  return [
-    start > 0 ? codePointBefore(maskedSrc, start) : prevChar.codePointAt(0),
-    raw.codePointAt(open),
-    codePointBefore(raw, raw.length - close),
-    src.codePointAt(raw.length),
-  ].some(isCjk);
+  return (
+    CJK_END.test(start > 0 ? maskedSrc.slice(Math.max(0, start - 4), start) : prevChar) ||
+    CJK_START.test(raw.slice(open, open + 2)) ||
+    CJK_END.test(raw.slice(Math.max(open, raw.length - close - 4), raw.length - close)) ||
+    CJK_START.test(src.slice(raw.length, raw.length + 2))
+  );
 }
 
 /**
