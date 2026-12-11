@@ -31,7 +31,7 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 - 🧩 Extensible — custom syntax (marked extensions) and rendering (`miniRenderer`) that emit mini-program nodes directly; bring your own components.
 - 📱 Consistent across platforms — WeChat & Alipay share one import path with automatic runtime detection; platform differences are smoothed over at render time.
 - 🤖 Streaming-friendly — built for rendering LLM Markdown as it arrives: finished blocks are reused, only the tail is re-rendered.
-- 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>`, per-node animation friendly.
+- 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
 - 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
 - 🚀 Born for speed — Markdown is lexed straight to tokens and then to nodes, no HTML round-trip.
 - ✅ Compatible — ES2018 syntax with a built-in `Array/String.prototype.at` shim, so it runs on older base libraries and iOS below 15.4; CommonMark & GFM.
@@ -40,7 +40,7 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 
 Built and shipped for the two major mini-program runtimes, resolved through a single import path with automatic runtime detection (`platform: 'auto'`). Platform differences (e.g. Alipay auto-upgrades images to https, ordered-list markers render as text so numbering starts identically on both) are smoothed over by the library at render time — nothing for consumers to handle.
 
-Runtime: output syntax is ES2018; `Array.prototype.at` / `String.prototype.at`, which `marked` relies on, are shimmed inside the package (only when missing), so older base libraries and JS engines on iOS below 15.4 work too. CI checks the bundle's syntax and runtime methods and fails anything above that floor.
+Runtime: output syntax is ES2018; `Array.prototype.at` / `String.prototype.at`, which `marked` relies on, are shimmed inside the package (only when missing), so older base libraries and JS engines on iOS below 15.4 work too. CI checks that the bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that list are not checked.
 
 See the [capability matrix](https://x-markdown-mini.ant.design/docs/platforms-en) for the full matrix and fallback rules.
 
@@ -163,14 +163,15 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** — [KaTeX](https://katex.org/)-based, inline `$x^2$` and block `$$…$$`.
 - **CodeHighlight** — [highlight.js](https://highlightjs.org/)-based, 18 common languages by default.
 
-When using `<Markdown>` styles are bundled automatically. See [docs](https://x-markdown-mini.ant.design/docs/plugins-custom-en) for manual `@import` paths and options.
+When using `<Markdown>` styles are bundled automatically. See the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for manual `@import` paths and options.
 
 ## Documentation
 
 - [Architecture](https://x-markdown-mini.ant.design/docs/introduce-en) — the four-step pipeline, directory layout, why marked is bundled.
 - [Streaming](https://x-markdown-mini.ant.design/docs/streaming-en) — incremental parsing, typewriter mode, animation hooks.
 - [Platforms](https://x-markdown-mini.ant.design/docs/platforms-en) — capability matrix, fallback rules, custom platforms.
-- [Extensions](https://x-markdown-mini.ant.design/docs/plugins-custom-en) — marked extensions, `miniRenderer`, Latex, CodeHighlight.
+- [Extensions](https://x-markdown-mini.ant.design/docs/plugins-custom-en) — marked extensions, `miniRenderer`.
+- [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) / [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) — plugin options and style imports.
 
 ## Web / H5
 

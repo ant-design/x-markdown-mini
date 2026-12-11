@@ -31,7 +31,7 @@
 - 🧩 高拓展 —— 自定义语法（marked 扩展）与渲染（`miniRenderer`），直接输出小程序节点，也能接入自己的组件。
 - 📱 多端一致 —— 微信、支付宝同一条导入路径，运行时自动识别，平台差异在渲染层抹平。
 - 🤖 流式友好 —— 为 LLM Markdown 边出边渲而设计，已完成的段落直接复用，只重算末尾。
-- 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`，天然支持逐节点动画。
+- 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`（微信端 LaTeX 公式除外），天然支持逐节点动画。
 - 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
 - 🚀 为速度而生 —— Markdown 直接 lex 成 token 再转成节点，没有 HTML 往返。
 - ✅ 兼容 —— 语法降到 ES2018，内置 `Array/String.prototype.at` 补丁，旧版基础库与 iOS 15.4 以下也能运行；遵循 CommonMark 与 GFM。
@@ -40,7 +40,7 @@
 
 面向两大主流小程序运行时构建与发布，通过同一条导入路径解析，运行时自动识别（`platform: 'auto'`）。平台差异（如支付宝图片自动升级 https、有序列表序号以文本渲染以保证两端起始值一致）由库在渲染层抹平，无需接入方处理。
 
-运行环境：产物语法为 ES2018；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），旧版基础库与 iOS 15.4 以下的 JS 引擎同样可用。CI 会检查产物语法与运行时方法，超出下限即拦截。
+运行环境：产物语法为 ES2018；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），旧版基础库与 iOS 15.4 以下的 JS 引擎同样可用。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；列表之外的新方法不在检查范围内。
 
 完整能力矩阵与降级规则详见 [能力矩阵](https://x-markdown-mini.ant.design/docs/platforms)。
 
@@ -163,14 +163,15 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** —— 基于 [KaTeX](https://katex.org/)，支持行内 `$x^2$` 与块级 `$$…$$`。
 - **CodeHighlight** —— 基于 [highlight.js](https://highlightjs.org/)，默认支持 18 种常用语言。
 
-使用 `<Markdown>` 时样式自动随组件加载。手动 `@import` 路径与配置详见 [文档](https://x-markdown-mini.ant.design/docs/plugins-custom)。
+使用 `<Markdown>` 时样式自动随组件加载。手动 `@import` 路径与配置详见 [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) 与 [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) 文档。
 
 ## 文档
 
 - [架构](https://x-markdown-mini.ant.design/docs/introduce) —— 流水线四步、目录结构、为何内置 marked。
 - [流式](https://x-markdown-mini.ant.design/docs/streaming) —— 增量解析、打字机模式、动画 hooks。
 - [平台](https://x-markdown-mini.ant.design/docs/platforms) —— 能力矩阵、降级规则、自定义平台。
-- [扩展](https://x-markdown-mini.ant.design/docs/plugins-custom) —— marked 扩展、`miniRenderer`、Latex、CodeHighlight。
+- [扩展](https://x-markdown-mini.ant.design/docs/plugins-custom) —— marked 扩展、`miniRenderer`。
+- [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) / [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) —— 插件配置与样式引入。
 
 ## Web / H5 场景
 
