@@ -1,0 +1,43 @@
+docs-site/docs/docs/plugins-latex.md
+  s_135e8445b341a1::t_d45c2132fb1de9 43-50
+docs-site/docs/docs/plugins-latex.en-US.md
+  s_135e8445b341a1::t_e05ad3a9ce8cc7 43-50
+src/__tests__/latexAlipayLayout.test.ts
+  s_135e8445b341a1::t_aeab52f6035526 1-201
+src/plugins/Latex/style.acss
+  s_135e8445b341a1::t_6636d1655ded74 118-123
+  s_135e8445b341a1::t_9087d3d793f64d 166-168
+src/plugins/Latex/index.ts
+  s_135e8445b341a1::t_c76a74373517b1 299-303,305
+  s_135e8445b341a1::t_6726356e018e1a 10-16
+  s_135e8445b341a1::t_b63fe494bb27e6 176-278
+src/plugins/Latex/style.wxss
+  s_135e8445b341a1::t_e896f8580819b6 126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a5980c0d07469ebcd45b851855ebb6a0c97374e0",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_02ac6983c8426a": 61,
+    "t_6636d1655ded74": 61,
+    "t_6726356e018e1a": 61,
+    "t_9087d3d793f64d": 61,
+    "t_aeab52f6035526": 61,
+    "t_b63fe494bb27e6": 61,
+    "t_c76a74373517b1": 61,
+    "t_d45c2132fb1de9": 62,
+    "t_e05ad3a9ce8cc7": 62
+  }
+}
