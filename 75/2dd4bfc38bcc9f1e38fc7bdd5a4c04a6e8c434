@@ -1,0 +1,21 @@
+README.en-US.md
+  s_135e8445b341a1::t_40f9160094264e 30-37,43-45,149,166,170-173
+README.md
+  s_135e8445b341a1::t_804ed084306eb5 30-37,43-45,149,166,170-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "752dd4bfc38bcc9f1e38fc7bdd5a4c04a6e8c434",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "unknown"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
