@@ -1,0 +1,19 @@
+src/extensions/cjkFriendly.ts
+  s_62764ea0f3cea4::t_56a4e79b0f2b28 12-15,23-24,26-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5319238063d5785b546d9fe4c3e4aada4523b3b8",
+  "prompts": {},
+  "sessions": {
+    "s_62764ea0f3cea4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b84f101d-53af-4803-93bc-046f1ece1b92",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
