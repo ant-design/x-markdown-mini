@@ -6,8 +6,8 @@ type Tokenize = (this: TokenizerThis, src: string, maskedSrc: string, prevChar?:
 type TokenizerThis = { lexer: { inlineTokens: (text: string) => unknown } };
 
 // marked-cjk-friendly 0.1.3's CJK set, merged into whole blocks to keep the bundle small. The
-// merge only adds unassigned or CJK-specific code points, and the extension's token is only
-// taken when it disagrees with marked, which these extra code points cannot cause by themselves.
+// merge only adds unassigned or CJK-specific code points (e.g. U+2FE0); next to those the
+// extension's rules apply as if they were CJK, which is accepted for the size saving.
 const CJK =
   '\\u1100-\\u11ff\\u20a9\\u2329\\u232a\\u2630-\\u2637\\u268a-\\u268f\\u2e80-\\ua4cf\\ua960-\\ua97f\\uac00-\\ud7ff\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uffee\\u{16fe0}-\\u{1b2ff}\\u{1d300}-\\u{1d37f}\\u{1f1ae}\\u{1f200}-\\u{1f265}\\u{1f7da}\\u{20000}-\\u{3fffd}';
 const CJK_START = new RegExp(`^[${CJK}]`, 'u');
