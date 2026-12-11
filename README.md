@@ -27,19 +27,22 @@
 
 以 [`marked`](https://github.com/markedjs/marked) 作为底层 lexer，针对小程序运行时打包并 patch —— 直出原生节点，不走 `<rich-text>`，无 HTML 往返。
 
-- 🚀 为速度而生 —— 底层编译器直接 lex 成 token，无长期缓存、无阻塞。
-- 🤖 流式友好，为 LLM Markdown 边出边渲而设计。
-- ⚖️ 轻量 —— 内置 `marked` lexer，ESM 整库约 137 KB / gzip 约 33 KB，ES2018 下限。
-- 📱 跨端 —— 当前支持微信与支付宝，统一组件路径，运行时自动识别。
-- 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，天然支持逐节点动画。
-- 🔧 丰富插件 —— 按需加载 LaTeX（KaTeX）与代码高亮（highlight.js），绝不进入主包。
-- 😊 兼容 —— 基于 `marked` 的 CommonMark 与 GFM，外加 colocated `miniRenderer` 扩展面。
+- ⚖️ 轻量 —— 主包 gzip 约 33 KB（ESM 整库约 137 KB），内置 `marked` lexer，不依赖其他运行时。
+- 🧩 高拓展 —— 自定义语法（marked 扩展）与渲染（`miniRenderer`），直接输出小程序节点，也能接入自己的组件。
+- 📱 多端一致 —— 微信、支付宝同一条导入路径，运行时自动识别，平台差异在渲染层抹平。
+- 🤖 流式友好 —— 为 LLM Markdown 边出边渲而设计，已完成的段落直接复用，只重算末尾。
+- 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`，天然支持逐节点动画。
+- 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
+- 🚀 为速度而生 —— Markdown 直接 lex 成 token 再转成节点，没有 HTML 往返。
+- ✅ 兼容 —— 语法降到 ES2018，内置 `Array/String.prototype.at` 补丁，旧版基础库与 iOS 15.4 以下也能运行；遵循 CommonMark 与 GFM。
 
 ## 兼容性
 
 面向两大主流小程序运行时构建与发布，通过同一条导入路径解析，运行时自动识别（`platform: 'auto'`）。平台差异（如支付宝图片自动升级 https、有序列表序号以文本渲染以保证两端起始值一致）由库在渲染层抹平，无需接入方处理。
 
-完整能力矩阵与降级规则详见 [docs/platforms.md](./docs/platforms.md)。
+运行环境：产物语法为 ES2018；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），旧版基础库与 iOS 15.4 以下的 JS 引擎同样可用。CI 会检查产物语法与运行时方法，超出下限即拦截。
+
+完整能力矩阵与降级规则详见 [能力矩阵](https://x-markdown-mini.ant.design/docs/platforms)。
 
 ## 支持的 Markdown 规范
 
@@ -143,7 +146,7 @@ renderNodes({
 });
 ```
 
-被空行收尾的块会被缓存、不再重解析，仅未稳定的末段每轮重 lex。当 `chunkDelay` 与 `charDelay` 都为 `0` 时跳过 `setTimeout`，`onPatch` 同步推回。详见 [docs/streaming.md](./docs/streaming.md)。
+被空行收尾的块会被缓存、不再重解析，仅未稳定的末段每轮重 lex。当 `chunkDelay` 与 `charDelay` 都为 `0` 时跳过 `setTimeout`，`onPatch` 同步推回。详见 [文档](https://x-markdown-mini.ant.design/docs/streaming)。
 
 ## 插件：LaTeX 与代码高亮
 
@@ -160,14 +163,14 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** —— 基于 [KaTeX](https://katex.org/)，支持行内 `$x^2$` 与块级 `$$…$$`。
 - **CodeHighlight** —— 基于 [highlight.js](https://highlightjs.org/)，默认支持 18 种常用语言。
 
-使用 `<Markdown>` 时样式自动随组件加载。手动 `@import` 路径与配置详见 [docs/extensions.md](./docs/extensions.md)。
+使用 `<Markdown>` 时样式自动随组件加载。手动 `@import` 路径与配置详见 [文档](https://x-markdown-mini.ant.design/docs/plugins-custom)。
 
 ## 文档
 
-- [架构](./docs/architecture.md) —— 流水线四步、目录结构、为何内置 marked。
-- [流式](./docs/streaming.md) —— 增量解析、打字机模式、动画 hooks。
-- [平台](./docs/platforms.md) —— 能力矩阵、降级规则、自定义平台。
-- [扩展](./docs/extensions.md) —— marked 扩展、`miniRenderer`、Latex、CodeHighlight。
+- [架构](https://x-markdown-mini.ant.design/docs/introduce) —— 流水线四步、目录结构、为何内置 marked。
+- [流式](https://x-markdown-mini.ant.design/docs/streaming) —— 增量解析、打字机模式、动画 hooks。
+- [平台](https://x-markdown-mini.ant.design/docs/platforms) —— 能力矩阵、降级规则、自定义平台。
+- [扩展](https://x-markdown-mini.ant.design/docs/plugins-custom) —— marked 扩展、`miniRenderer`、Latex、CodeHighlight。
 
 ## Web / H5 场景
 
