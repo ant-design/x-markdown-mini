@@ -123,7 +123,8 @@
 
 .katex .msupsub { text-align: left; }
 
-.katex .mfrac .katex-node .katex-node { text-align: center; }
+/* 原版 `.mfrac > span > span`；后代选择器会压过嵌套 .msupsub 的 text-align:left，改挂 .mfrac 靠继承。 */
+.katex .mfrac { text-align: center; }
 
 .katex .mfrac .frac-line {
   display: inline-block;

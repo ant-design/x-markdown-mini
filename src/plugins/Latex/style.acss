@@ -115,13 +115,16 @@
   position: relative;
 }
 
-.katex .vlist view {
+/* KaTeX 原版是 `.vlist > span`（只命中 vlist 的直接子节点）。小程序不支持 `>`，旧版退化成
+ * `.katex .vlist view`，它会命中「任意深度」的后代——嵌套 vlist（分式分子里的 a^2、上标里的
+ * x^2）的 .vlist-t/.vlist-r/.vlist 被改成 block + height:0，上标脱离基线飘起。改用
+ * plugins/Latex/index.ts 打在 vlist 直接子节点上的 katex-vlist-child 标记，等价于 `>`。
+ * 孙节点（pstrut / 内容）走 `.katex view` 的默认 inline-block。 */
+.katex .vlist .katex-vlist-child {
   display: block;
   height: 0;
   position: relative;
 }
-
-.katex .vlist view view { display: inline-block; }
 
 .katex .vlist .pstrut {
   overflow: hidden;
@@ -160,7 +163,9 @@
 
 .katex .msupsub { text-align: left; }
 
-.katex .mfrac view view { text-align: center; }
+/* 原版 `.mfrac > span > span { text-align: center }`；后代选择器会压过嵌套 .msupsub 的
+ * text-align:left。改挂在 .mfrac 自身，靠继承得到同样效果、且可被 .msupsub 覆盖。 */
+.katex .mfrac { text-align: center; }
 
 .katex .mfrac .frac-line {
   display: inline-block;
