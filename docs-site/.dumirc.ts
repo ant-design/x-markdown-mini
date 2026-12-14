@@ -1,11 +1,24 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'dumi';
+
+// public/ 下的手写资源不经过构建、URL 不带 hash，CDN 会按 max-age 缓存一个月。
+// 用内容 hash 做查询参数，改了文件就换 URL，回访用户也能拿到新版本。
+const asset = (file: string) => {
+  const hash = createHash('md5')
+    .update(readFileSync(join(__dirname, 'public', file)))
+    .digest('hex')
+    .slice(0, 8);
+  return `/${file}?v=${hash}`;
+};
 
 export default defineConfig({
   outputPath: 'dist',
   publicPath: '/',
   favicons: ['/brand/x-markdown-mark.png'],
   links: [
-    { rel: 'stylesheet', href: '/site.css' },
+    { rel: 'stylesheet', href: asset('site.css') },
     {
       rel: 'stylesheet',
       href: 'https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;750;800&display=swap',
@@ -13,7 +26,7 @@ export default defineConfig({
     { rel: 'stylesheet', href: '/katex.min.css' },
   ],
   metas: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
-  scripts: [{ src: '/site.js', defer: true }],
+  scripts: [{ src: asset('site.js'), defer: true }],
   locales: [
     { id: 'zh-CN', name: '中文', suffix: '' },
     { id: 'en-US', name: 'English', suffix: '-en' },
