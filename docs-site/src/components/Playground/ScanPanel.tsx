@@ -4,20 +4,17 @@ type DemoPlatform = 'alipay' | 'wechat';
 
 interface Copy {
   alipayHint: string;
-  wechatComingSoon: string;
   wechatHint: string;
 }
 
 const COPY: Record<'zh' | 'en', Copy> = {
   zh: {
     alipayHint: '支付宝扫码，真机预览',
-    wechatComingSoon: '申请中',
-    wechatHint: '微信 AppID 审核中，即将开放',
+    wechatHint: '微信扫码，真机预览',
   },
   en: {
     alipayHint: 'Scan with Alipay to preview on device',
-    wechatComingSoon: 'Coming soon',
-    wechatHint: 'WeChat AppID under review — opening soon',
+    wechatHint: 'Scan with WeChat to preview on device',
   },
 };
 
@@ -32,59 +29,40 @@ export interface ScanPopoverProps {
 }
 
 /**
- * Device-preview QR revealed on hover / keyboard-focus of a Playground platform
- * tab. Alipay opens the live demo mini program; WeChat is still in review, so it
- * renders an explicit locked state instead of a dead QR. The status is announced
- * via aria text (role `tooltip` + `aria-label`), never by color alone.
+ * Device-preview code revealed on hover / keyboard-focus of a Playground
+ * platform tab. Both open the live「流式渲染器」demo mini program: Alipay via a
+ * scheme QR, WeChat via its official mini-program code. The hint is announced
+ * via aria text (role `tooltip` + `aria-label`).
  */
 export default function ScanPopover({ platform, isEn }: ScanPopoverProps) {
   const t = COPY[isEn ? 'en' : 'zh'];
 
-  if (platform === 'alipay') {
+  if (platform === 'wechat') {
     return (
-      <div className="xmd-scan-pop" role="tooltip" aria-label={t.alipayHint}>
+      <div className="xmd-scan-pop" role="tooltip" aria-label={t.wechatHint}>
         <div className="xmd-scan-qr">
-          <svg
-            viewBox={`-1 -1 ${ALIPAY_QR_SIZE + 2} ${ALIPAY_QR_SIZE + 2}`}
-            width="110"
-            height="110"
-            shapeRendering="crispEdges"
-            aria-hidden="true"
-          >
-            <rect x="-1" y="-1" width={ALIPAY_QR_SIZE + 2} height={ALIPAY_QR_SIZE + 2} fill="#ffffff" />
-            <path d={ALIPAY_QR_PATH} fill="#171717" />
-          </svg>
+          <img src="/scan/wechat-miniprogram.jpg" width={110} height={110} alt="" />
         </div>
-        <p className="xmd-scan-hint">{t.alipayHint}</p>
+        <p className="xmd-scan-hint">{t.wechatHint}</p>
       </div>
     );
   }
 
   return (
-    <div className="xmd-scan-pop is-locked" role="tooltip" aria-label={t.wechatHint}>
+    <div className="xmd-scan-pop" role="tooltip" aria-label={t.alipayHint}>
       <div className="xmd-scan-qr">
-        <div className="xmd-scan-placeholder" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true">
-            <rect
-              x="5"
-              y="10.5"
-              width="14"
-              height="9.5"
-              rx="2"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <path
-              d="M8 10.5V8a4 4 0 0 1 8 0v2.5"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-        <span className="xmd-scan-badge">{t.wechatComingSoon}</span>
+        <svg
+          viewBox={`-1 -1 ${ALIPAY_QR_SIZE + 2} ${ALIPAY_QR_SIZE + 2}`}
+          width="110"
+          height="110"
+          shapeRendering="crispEdges"
+          aria-hidden="true"
+        >
+          <rect x="-1" y="-1" width={ALIPAY_QR_SIZE + 2} height={ALIPAY_QR_SIZE + 2} fill="#ffffff" />
+          <path d={ALIPAY_QR_PATH} fill="#171717" />
+        </svg>
       </div>
-      <p className="xmd-scan-hint">{t.wechatHint}</p>
+      <p className="xmd-scan-hint">{t.alipayHint}</p>
     </div>
   );
 }
