@@ -1,0 +1,21 @@
+docs-site/src/components/Playground/ScanPanel.tsx
+  s_135e8445b341a1::t_bed0b1fc002e60 13,17,32-35,40,42,44,46,52,54-63,65
+docs-site/src/components/Playground/index.less
+  s_135e8445b341a1::t_c9ff4830c7eaa7 350-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a695d215d0c90087538604f4ac40727451e65851",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "unknown"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
