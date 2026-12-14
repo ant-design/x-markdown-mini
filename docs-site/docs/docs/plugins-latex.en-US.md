@@ -40,3 +40,11 @@ Latex({
   ],
 });
 ```
+
+## Radical and arrow color
+
+Symbols KaTeX draws as SVG (radicals √, stretchy arrows, `\vec` / `\widehat`) render as background images and cannot inherit the text color. Set `svgColor` for non-black text such as dark mode (a `\color{}` inside the formula still wins):
+
+```ts
+Latex({ svgColor: '#e6e6e6' });
+```

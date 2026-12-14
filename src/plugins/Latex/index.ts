@@ -7,6 +7,13 @@ export interface LatexOptions {
   katexOptions?: katex.KatexOptions;
   /** Callback invoked when KaTeX rendering fails for a formula. */
   onError?: (tex: string, err: Error) => MiniNode[];
+  /**
+   * Fill color for KaTeX's SVG glyphs (radical signs √, stretchy arrows, accents
+   * like \vec / \widehat). They are drawn as background images, which cannot
+   * inherit `currentColor`, so set this to match your text color (e.g. in dark
+   * mode). A `\color{…}` inside the formula still wins. Default `#000`.
+   */
+  svgColor?: string;
 }
 
 // KaTeX doesn't support {align*}; replace with {aligned} (same visual result).
@@ -166,6 +173,109 @@ function inlineStart(src: string): number | undefined {
   return undefined;
 }
 
+// --- SVG → 背景图 -------------------------------------------------------------
+// KaTeX 用内联 <svg><path d=…> 画根号 √、可伸缩箭头、\vec/\widehat 等。小程序没有 <svg>
+// 元素，htmlToMiniNodes 会把它降级成无属性的 span（path 的 d 丢失），根号整个消失。
+// 这里在解析前把每个 <svg> 换成一个占位 span，再把它改写成「base64 SVG 背景图」：
+// 两端的 view 与微信 rich-text 的 span 都支持 base64 背景图，无需新组件、模板分支或点击语义。
+//
+// 根号/箭头的 svg 是 400em 宽、`preserveAspectRatio="… slice"` 的长条，靠父级 .hide-tail
+// 的 overflow:hidden 裁出可见部分。直接把 400em 宽的 SVG 当背景会光栅化成上万像素宽的位图，
+// 所以拆成两层：定宽的「头」（父级 min-width 那段：√ 的钩 / 箭头的尖）+ 1 个单位宽、横向
+// 拉伸的「尾」（只剩那条横线，横向均匀，拉伸无失真），两层都是小位图。
+
+const SVG_RE = /<svg\b([^>]*)>([\s\S]*?)<\/svg>/g;
+const SVG_PLACEHOLDER = '<span class="katex-svg-bg"></span>';
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+// 小程序运行时不保证有 btoa / Buffer；KaTeX 的 svg 全是 ASCII，手写编码即可。
+function toBase64(s: string): string {
+  let out = '';
+  for (let i = 0; i < s.length; i += 3) {
+    const n = (s.charCodeAt(i) << 16) | ((s.charCodeAt(i + 1) || 0) << 8) | (s.charCodeAt(i + 2) || 0);
+    out += B64.charAt((n >> 18) & 63) + B64.charAt((n >> 12) & 63) +
+      (i + 1 < s.length ? B64.charAt((n >> 6) & 63) : '=') +
+      (i + 2 < s.length ? B64.charAt(n & 63) : '=');
+  }
+  return out;
+}
+
+function svgAttr(attrs: string, name: string): string {
+  const m = new RegExp('\\s' + name + '="([^"]*)"').exec(attrs);
+  return m ? m[1] : '';
+}
+
+function styleProp(style: string, name: string): string {
+  const m = new RegExp('(?:^|;)\\s*' + name + '\\s*:\\s*([^;]+)').exec(style);
+  return m ? m[1].trim() : '';
+}
+
+function svgUrl(viewBox: string, par: string, body: string, color: string): string {
+  const vb = viewBox.split(/[\s,]+/);
+  // 显式 width/height（= viewBox 尺寸，无单位）给背景图一个确定的固有尺寸与宽高比。
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vb[2] + '" height="' + vb[3] +
+    '" viewBox="' + viewBox + '" preserveAspectRatio="' + par + '"><g fill="' + color +
+    '" stroke="' + color + '">' + body + '</g></svg>';
+  return 'url(data:image/svg+xml;base64,' + toBase64(svg) + ')';
+}
+
+interface RawSvg { attrs: string; body: string }
+
+function svgStyle(raw: RawSvg, parentStyle: string, color: string): string {
+  const viewBox = svgAttr(raw.attrs, 'viewBox');
+  const vb = viewBox.split(/[\s,]+/).map(Number);
+  if (vb.length !== 4 || vb.some(isNaN)) return 'display:none;';
+  const par = svgAttr(raw.attrs, 'preserveAspectRatio') || 'xMidYMid meet';
+  const height = svgAttr(raw.attrs, 'height');
+  // KaTeX 的 path 只靠 fill 着色；\cancel 等 <line> 需要 stroke，path 上要关掉 stroke。
+  const body = raw.body.replace(/<path\b/g, '<path stroke="none"');
+  // 对齐 KaTeX CSS 的 `.katex svg { display:block; position:absolute; width:100%; height:inherit }`。
+  // height 用 svg 自身的 height（KaTeX 父级高度与之相同）而非 inherit：支付宝递归渲染时
+  // 父 view 与本节点之间隔着 <mini-node-renderer> 宿主，inherit 取到的是宿主的 auto。
+  let style = 'display:block;position:absolute;width:100%;height:' + (height && height.indexOf('%') < 0 ? height : '100%') + ';';
+  const own = svgAttr(raw.attrs, 'style');
+  if (own) style += own.replace(/;?$/, ';');
+  style += 'background-repeat:no-repeat;';
+
+  const headEm = parseFloat(styleProp(parentStyle, 'min-width'));
+  const heightEm = parseFloat(height);
+  const align = par.slice(0, 4);
+  if (par.indexOf('slice') > -1 && vb[2] >= 100000 && headEm > 0 && heightEm > 0 &&
+      (align === 'xMin' || align === 'xMax')) {
+    const unitsPerEm = vb[3] / heightEm;
+    const headU = Math.min(vb[2], Math.ceil(headEm * unitsPerEm));
+    const left = align === 'xMin';
+    const head = svgUrl((left ? vb[0] : vb[0] + vb[2] - headU) + ' ' + vb[1] + ' ' + headU + ' ' + vb[3], 'none', body, color);
+    const tail = svgUrl((left ? vb[0] + headU : vb[0] + vb[2] - headU - 1) + ' ' + vb[1] + ' 1 ' + vb[3], 'none', body, color);
+    return style +
+      'background-image:' + head + ',' + tail + ';' +
+      'background-size:' + headEm + 'em 100%,100% 100%;' +
+      'background-position:' + (left ? 'left top,' + headEm + 'em top;' : 'right top,right ' + headEm + 'em top;');
+  }
+  if (par.indexOf('slice') > -1) {
+    // 其余 slice（如 brace-center 的 xMid）：按高度等比铺，交给 overflow 裁剪。
+    const pos = align === 'xMax' ? 'right' : align === 'xMin' ? 'left' : 'center';
+    return style + 'background-image:' + svgUrl(viewBox, par, body, color) + ';background-size:auto 100%;background-position:' + pos + ' top;';
+  }
+  // 有限尺寸（\vec、\widehat 等）：盒子就是 svg 的尺寸，preserveAspectRatio 在 svg 内部生效。
+  return style + 'background-image:' + svgUrl(viewBox, par, body, color) + ';background-size:100% 100%;';
+}
+
+// 按文档顺序（与占位 span 在树里的先序遍历顺序一致）把占位节点改写成背景图节点。
+function applySvgs(list: MiniNode[], svgs: RawSvg[], cursor: { i: number }, color: string, parentStyle: string): void {
+  for (const node of list) {
+    if (node.name === 'text' || node.name === 'br') continue;
+    const style = node.attrs && node.attrs.style ? String(node.attrs.style) : '';
+    if (node.attrs && node.attrs.class === 'katex-svg-bg') {
+      const raw = svgs[cursor.i++];
+      if (raw) node.attrs = { ...node.attrs, style: svgStyle(raw, parentStyle, color) };
+      continue;
+    }
+    const ownColor = styleProp(style, 'color');
+    if (node.children) applySvgs(node.children, svgs, cursor, ownColor || color, style);
+  }
+}
+
 // --- Renderers ---
 
 function renderKatex(tex: string, displayMode: boolean, options: LatexOptions): MiniNode[] {
@@ -186,19 +296,30 @@ function renderKatex(tex: string, displayMode: boolean, options: LatexOptions): 
     // custom fallback (e.g. show the raw source) if a caller wants one.
     return options.onError ? options.onError(tex, err as Error) : [];
   }
+  const svgs: RawSvg[] = [];
+  html = html.replace(SVG_RE, (_m, attrs: string, body: string) => {
+    svgs.push({ attrs, body });
+    return SVG_PLACEHOLDER;
+  });
   const nodes = htmlToMiniNodes(html, false);
-  const markNodes = (list: MiniNode[], parentIsVlist = false): void => {
+  if (svgs.length) applySvgs(nodes, svgs, { i: 0 }, options.svgColor || '#000', '');
+  // 小程序样式只能用后代选择器，这里给 KaTeX 原版 `>` 子选择器命中的节点打标记：
+  // katex-vlist-child ↔ `.vlist > span`，katex-col-child ↔ `.col-align-* > .vlist-t`。
+  const markNodes = (list: MiniNode[], parentIsVlist = false, parentIsCol = false): void => {
     for (const node of list) {
       if (node.name !== 'text' && node.name !== 'br') {
         const current = String(node.attrs?.class ?? '');
         let marker = node.name === 'img' ? 'katex-node katex-img' : 'katex-node';
         if (parentIsVlist) marker += ' katex-vlist-child';
+        if (parentIsCol) marker += ' katex-col-child';
         node.attrs = { ...node.attrs, class: current ? `${current} ${marker}` : marker };
-        const isVlist = current.split(/\s+/).includes('vlist');
-        if (node.children) markNodes(node.children, isVlist);
+        const classes = current.split(/\s+/);
+        const isVlist = classes.includes('vlist');
+        const isCol = classes.some((c) => c.startsWith('col-align-'));
+        if (node.children) markNodes(node.children, isVlist, isCol);
         continue;
       }
-      if (node.children) markNodes(node.children, false);
+      if (node.children) markNodes(node.children, false, false);
     }
   };
   markNodes(nodes);
