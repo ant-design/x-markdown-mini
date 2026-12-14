@@ -8,74 +8,47 @@ const indexCn = read('docs/index.md');
 const indexEn = read('docs/index.en-US.md');
 const homeCn = read('src/demos/home/HomePage.tsx');
 const homeEn = read('src/demos/home/HomePage.en-US.tsx');
-const heroPhoneCn = read('src/demos/home/HeroPhonePreview.tsx');
-const heroPhoneEn = read('src/demos/home/HeroPhonePreview.en-US.tsx');
-const installPanel = read('src/demos/home/InstallPanel.tsx');
-const phonePreview = read('src/components/PhonePreview/index.tsx');
-// The homepage is composed from reusable React section components; the shared
-// markup (hero copy column, architecture pipeline, proof grid) lives here, not
-// in the per-locale HomePage entries. Fold them into both locale sources so the
-// class/label contract still holds after the string→component refactor.
-const sections = [
-  'src/demos/home/sections/Hero.tsx',
-  'src/demos/home/sections/Architecture.tsx',
-  'src/demos/home/sections/PipelineDiagram.tsx',
-]
-  .map(read)
-  .join('\n');
+// The homepage is one shared component (hero + live "Markdown → MiniNode[] →
+// mini program" studio + features); the per-locale entries only pick the copy.
+const studio = read('src/demos/home/studio/HomeStudio.tsx');
+const studioCopy = read('src/demos/home/studio/copy.ts');
 const css = read('public/site.css');
-const heroLess = read('src/demos/home/HeroPhonePreview.less');
-const phoneLess = read('src/components/PhonePreview/index.less');
+const homeLess = read('src/demos/home/studio/home.less');
 const js = read('public/site.js');
 const dumiConfig = read('.dumirc.ts');
-const zhHomeSource = [indexCn, homeCn, sections, heroPhoneCn, installPanel, phonePreview].join('\n');
-const enHomeSource = [indexEn, homeEn, sections, heroPhoneEn, installPanel, phonePreview].join('\n');
-const styleSource = [css, heroLess, phoneLess].join('\n');
+const zhHomeSource = [indexCn, homeCn, studio, studioCopy].join('\n');
+const enHomeSource = [indexEn, homeEn, studio, studioCopy].join('\n');
+const styleSource = [css, homeLess].join('\n');
 
-// Markup the rebuilt homepage must keep. site.js keys homepage detection and
-// SPA link enhancement off `.xmd-hero`; the copy button + status hooks drive
-// the clipboard flash; the streaming phone demo is the hero's proof.
+// Markup the homepage must keep. site.js keys homepage detection, the
+// transparent header and SPA link enhancement off `.xmd-hero` / `.xmd-landing`;
+// the studio is the page's proof (real streaming render, platform switch,
+// replay, on-device QR for both mini programs).
 const sharedHeroMarkup = [
   'xmd-landing',
   'xmd-hero',
-  'xmd-hero-copy',
-  'xmd-hero-media',
-  'xmd-phone',
-  'xmd-phone-screen',
-  'data-xmd-copy',
+  'xmd-showcase',
   'npm i @ant-design/x-markdown-mini',
-  'data-xmd-copy-status',
-  'xmd-architecture',
-  'xmd-arch-board',
-  'xmd-arch-svg',
-  'xmd-arch-proof',
-  'PlatformRenderer',
-  'StreamingProcessor',
+  'platform-seg',
+  'replay-btn',
+  'ast-body',
+  'mp-md',
+  'scan-pop',
+  'qr-svg',
+  '/scan/wechat-miniprogram.jpg',
+  'XMarkdownMini',
+  'onPatch',
+  'prefers-reduced-motion',
 ];
 
-const requiredCnCopy = [
-  '多端，流式友好，高性能的小程序 Markdown 渲染器',
-  '原生的微信、支付宝渲染',
-  '自定义拓展',
-  '100% CommonMark',
-];
+const requiredCnCopy = ['把 Markdown 渲染成', '小程序原生节点', '真机预览', '小程序上线前要检查什么？'];
 
-const requiredEnCopy = [
-  'Multi-platform, streaming-friendly, high-performance mini-program Markdown renderer',
-  'Native WeChat and Alipay rendering',
-  'Custom extensions',
-  '100% CommonMark',
-];
+const requiredEnCopy = ['Render Markdown as', 'native mini-program nodes', 'Scan with WeChat'];
 
 const requiredCss = [
-  '.markdown .xmd-hero',
-  '.xmd-phone',
-  '.xmd-phone-screen',
-  '.markdown .xmd-install-command',
-  '.markdown .xmd-playground-link',
-  '.markdown .xmd-arch-board',
-  '.markdown .xmd-arch-svg',
-  '.markdown .xmd-arch-proof',
+  '.xmd-showcase',
+  '.scan-pop',
+  '.phone-screen',
   'body.xmd-homepage',
   'body.xmd-over-hero',
   '.xmd-mini',
