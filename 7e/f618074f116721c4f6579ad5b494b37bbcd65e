@@ -1,0 +1,25 @@
+src/__tests__/latexAlipayLayout.test.ts
+  s_135e8445b341a1::t_215100a0000e28 202-259
+src/plugins/Latex/index.ts
+  s_135e8445b341a1::t_69b1565cfaba57 306-308,314,316-319,322
+src/plugins/Latex/style.acss
+  s_135e8445b341a1::t_7f798a3e606a49 388-391
+src/plugins/Latex/style.wxss
+  s_135e8445b341a1::t_61cee5258d94e5 347-350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ef618074f116721c4f6579ad5b494b37bbcd65e",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
