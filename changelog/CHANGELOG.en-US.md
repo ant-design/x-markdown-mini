@@ -8,6 +8,13 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.2.1
+
+`2026-12-14`
+
+- **Fixed**: with the Latex plugin on Alipay, superscripts nested inside a fraction or another superscript (such as `\frac{a^2+b^2}{2}` and `e^{-x^2}`) floated above the baseline (#35). `style.acss` emulated KaTeX's child selectors with descendant selectors, which also matched nested vlists and broke their table layout; the rules now apply only to the direct children the plugin marks. Fractions inside aligned array columns no longer pick up the column alignment either, on both platforms.
+- **Fixed**: with the Latex plugin, the radical sign √, stretchy arrows, `\vec`, `\widehat` and other symbols KaTeX draws as SVG were missing on Alipay and WeChat (#35). Mini programs have no svg element, so these symbols became empty nodes; they are now drawn as background images. Background images can't inherit the text color, so a new `svgColor` option sets their color (default `#000`; `\color{}` in the formula wins). Pass a light color for dark mode.
+
 ## 1.2.0
 
 `2026-12-10`
