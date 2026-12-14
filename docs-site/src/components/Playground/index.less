@@ -347,7 +347,8 @@
   border: 1px solid #f0f0f0;
   border-radius: 8px;
 
-  svg {
+  svg,
+  img {
     display: block;
   }
 }
@@ -359,35 +360,6 @@
   line-height: 1.4;
   text-align: center;
   color: #a3a3a3;
-}
-
-/* Unavailable device-preview placeholder. Locked, dimmed, and announced via
-   the popover's aria-label — never by color alone. */
-.xmd-scan-pop.is-locked .xmd-scan-qr {
-  background: #fafafa;
-  border-style: dashed;
-  border-color: #e5e5e5;
-  color: #a3a3a3;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xmd-scan-placeholder {
-  color: #a3a3a3;
-
-  svg {
-    display: block;
-  }
-}
-
-.xmd-scan-badge {
-  padding: 2px 8px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.12);
-  border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
