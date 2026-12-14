@@ -1,6 +1,7 @@
 export interface HomeStudioCopy {
   titleA: string;
   titleB: string;
+  subtitle: string;
   wechatMp: string;
   alipayMp: string;
   copyInstall: string;
@@ -31,8 +32,9 @@ export interface HomeStudioCopy {
 }
 
 export const ZH: HomeStudioCopy = {
-  titleA: '把 Markdown 渲染成',
-  titleB: '小程序原生节点',
+  titleA: '为小程序 AI 对话打造的',
+  titleB: 'Markdown 渲染引擎',
+  subtitle: '原生多端、高性能流式、按需扩展。',
   wechatMp: '微信小程序',
   alipayMp: '支付宝小程序',
   copyInstall: '复制安装命令',
@@ -110,8 +112,9 @@ export const ZH: HomeStudioCopy = {
 };
 
 export const EN: HomeStudioCopy = {
-  titleA: 'Render Markdown as',
-  titleB: 'native mini-program nodes',
+  titleA: 'The Markdown engine for',
+  titleB: 'AI chat in mini programs',
+  subtitle: 'Native on every platform, fast streaming, extend only what you need.',
   wechatMp: 'WeChat Mini Program',
   alipayMp: 'Alipay Mini Program',
   copyInstall: 'Copy install command',

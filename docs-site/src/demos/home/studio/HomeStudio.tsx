@@ -533,6 +533,7 @@ export default function HomeStudio({ t }: { t: HomeStudioCopy }) {
       <div className="wrap">
         <header className="hero xmd-hero">
           <h1>{t.titleA}<br />{t.titleB}</h1>
+          <p className="hero-sub">{t.subtitle}</p>
           <div className="hero-platforms">
             <span className="hero-plat"><img src="/brand/wechat-icon.png" alt="" width="18" height="18" />{t.wechatMp}</span>
             <span className="hero-sep" aria-hidden="true"></span>

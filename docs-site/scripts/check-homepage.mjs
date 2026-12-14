@@ -41,9 +41,9 @@ const sharedHeroMarkup = [
   'prefers-reduced-motion',
 ];
 
-const requiredCnCopy = ['把 Markdown 渲染成', '小程序原生节点', '真机预览', '小程序上线前要检查什么？'];
+const requiredCnCopy = ['为小程序 AI 对话打造的', 'Markdown 渲染引擎', '真机预览', '小程序上线前要检查什么？'];
 
-const requiredEnCopy = ['Render Markdown as', 'native mini-program nodes', 'Scan with WeChat'];
+const requiredEnCopy = ['The Markdown engine for', 'AI chat in mini programs', 'Scan with WeChat'];
 
 const requiredCss = [
   '.xmd-showcase',
