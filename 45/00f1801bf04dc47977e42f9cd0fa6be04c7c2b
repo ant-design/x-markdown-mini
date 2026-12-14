@@ -1,0 +1,29 @@
+docs-site/scripts/check-homepage.mjs
+  s_135e8445b341a1::t_3c0a75b812746e 11-14,16,19-21,23-26,30,32-41,44,46,49-51
+docs-site/src/demos/home/HomePage.en-US.tsx
+  s_135e8445b341a1::t_785574bc1f0dd6 2-3,5,7
+docs-site/src/demos/home/HomePage.tsx
+  s_135e8445b341a1::t_66936ca3571f41 2-3,5,7
+docs-site/src/demos/home/studio/HomeStudio.tsx
+  s_135e8445b341a1::t_9f8cda0097ff28 1-721
+docs-site/src/demos/home/studio/copy.ts
+  s_135e8445b341a1::t_bb0028e2035a8f 1-189
+docs-site/src/demos/home/studio/home.less
+  s_135e8445b341a1::t_ef53b3b6793a8d 1-1074
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4500f1801bf04dc47977e42f9cd0fa6be04c7c2b",
+  "prompts": {},
+  "sessions": {
+    "s_135e8445b341a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa217846-4aa6-4835-8de4-b34b4d92aa5c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
