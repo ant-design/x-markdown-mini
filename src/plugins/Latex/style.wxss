@@ -344,9 +344,10 @@
 
 .katex .mtable .vertical-separator { display: inline-block; min-width: 1px; }
 .katex .mtable .arraycolsep { display: inline-block; }
-.katex .mtable .col-align-c .vlist-t { text-align: center; }
-.katex .mtable .col-align-l .vlist-t { text-align: left; }
-.katex .mtable .col-align-r .vlist-t { text-align: right; }
+/* 原版 `.col-align-* > .vlist-t`：只作用于列的直接子 vlist-t，不压过单元格内分式的居中。 */
+.katex .mtable .col-align-c .vlist-t.katex-col-child { text-align: center; }
+.katex .mtable .col-align-l .vlist-t.katex-col-child { text-align: left; }
+.katex .mtable .col-align-r .vlist-t.katex-col-child { text-align: right; }
 .katex .svg-align { text-align: left; }
 
 .katex .katex-svg {

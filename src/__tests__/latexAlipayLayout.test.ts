@@ -199,3 +199,61 @@ describe('Alipay KaTeX layout: SVG radicals', () => {
     expect(decodeSvgs(String(themed.attrs?.style))[0]).toContain('fill="#eee"');
   });
 });
+
+// ---- text-align：按继承计算某节点的生效值（自身或最近祖先上胜出的声明）。
+function parseRules(css: string, prop: string): Rule[] {
+  const rules: Rule[] = [];
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const re = /([^{}]+)\{([^}]*)\}/g;
+  const declRe = new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`);
+  let m: RegExpExecArray | null;
+  let order = 0;
+  while ((m = re.exec(body))) {
+    const decl = declRe.exec(m[2]);
+    if (!decl) continue;
+    for (const sel of m[1].split(',')) {
+      const s = sel.trim();
+      if (!s || /[>:+~@[]/.test(s)) continue;
+      const parts = s.split(/\s+/).map((c) => {
+        const [tag, ...classes] = c.split('.');
+        return { tag: tag || undefined, classes };
+      });
+      const spec = parts.reduce((a, p) => a + p.classes.length * 100 + (p.tag ? 1 : 0), 0);
+      rules.push({ parts, spec, order: order++, display: decl[1].trim() });
+    }
+  }
+  return rules;
+}
+
+function inheritedValue(rules: Rule[], chain: MiniNode[]): string | undefined {
+  for (let end = chain.length; end > 0; end--) {
+    const sub = chain.slice(0, end);
+    let best: Rule | undefined;
+    for (const r of rules) {
+      if (!matches(r, sub)) continue;
+      if (!best || r.spec > best.spec || (r.spec === best.spec && r.order > best.order)) best = r;
+    }
+    if (best) return best.display;
+  }
+  return undefined;
+}
+
+describe.each([
+  ['alipay', acss],
+  ['wechat', readFileSync(resolve(root, 'src/plugins/Latex/style.wxss'), 'utf8')],
+])('KaTeX layout (%s): fractions inside right-aligned array columns', (_platform, css) => {
+  it('keeps the fraction rows centered while the column cell stays right-aligned', () => {
+    const rules = parseRules(css, 'text-align');
+    const nodes = render('$$\\begin{array}{r}\\frac{a}{abcdef}\\end{array}$$');
+    const seen: { inFrac: boolean; cls: string; align?: string }[] = [];
+    walk(nodes, [], (chain) => {
+      const node = chain[chain.length - 1];
+      const cls = classesOf(node);
+      if (!cls.includes('vlist-r')) return;
+      const inFrac = chain.some((n) => classesOf(n).includes('mfrac'));
+      seen.push({ inFrac, cls: inFrac ? 'frac row' : 'column row', align: inheritedValue(rules, chain) });
+    });
+    expect(seen.some((s) => !s.inFrac)).toBe(true);
+    for (const s of seen) expect(s).toEqual({ ...s, align: s.inFrac ? 'center' : 'right' });
+  });
+});

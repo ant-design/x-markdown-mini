@@ -303,18 +303,23 @@ function renderKatex(tex: string, displayMode: boolean, options: LatexOptions): 
   });
   const nodes = htmlToMiniNodes(html, false);
   if (svgs.length) applySvgs(nodes, svgs, { i: 0 }, options.svgColor || '#000', '');
-  const markNodes = (list: MiniNode[], parentIsVlist = false): void => {
+  // 小程序样式只能用后代选择器，这里给 KaTeX 原版 `>` 子选择器命中的节点打标记：
+  // katex-vlist-child ↔ `.vlist > span`，katex-col-child ↔ `.col-align-* > .vlist-t`。
+  const markNodes = (list: MiniNode[], parentIsVlist = false, parentIsCol = false): void => {
     for (const node of list) {
       if (node.name !== 'text' && node.name !== 'br') {
         const current = String(node.attrs?.class ?? '');
         let marker = node.name === 'img' ? 'katex-node katex-img' : 'katex-node';
         if (parentIsVlist) marker += ' katex-vlist-child';
+        if (parentIsCol) marker += ' katex-col-child';
         node.attrs = { ...node.attrs, class: current ? `${current} ${marker}` : marker };
-        const isVlist = current.split(/\s+/).includes('vlist');
-        if (node.children) markNodes(node.children, isVlist);
+        const classes = current.split(/\s+/);
+        const isVlist = classes.includes('vlist');
+        const isCol = classes.some((c) => c.startsWith('col-align-'));
+        if (node.children) markNodes(node.children, isVlist, isCol);
         continue;
       }
-      if (node.children) markNodes(node.children, false);
+      if (node.children) markNodes(node.children, false, false);
     }
   };
   markNodes(nodes);
