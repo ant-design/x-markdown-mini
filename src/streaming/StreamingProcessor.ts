@@ -205,33 +205,28 @@ export class StreamingProcessor<T = unknown> {
     const { semanticEnabled, delimiters = DEFAULT_DELIMITERS, maxChunkSize = DEFAULT_MAX_CHUNK_SIZE } = this.config;
     const pending: string[] = [];
     let remaining = this.buffer;
-    if (semanticEnabled) {
-      // 用独立的正则保留 /g 的匹配位置，避免修改调用者的 lastIndex。
-      const delimiter = new RegExp(delimiters);
-      while (remaining) {
-        delimiter.lastIndex = 0;
-        const match = delimiter.exec(remaining);
-        if (!match || !match[0]) break;
-        const cut = match.index + match[0].length;
-        pending.push(remaining.slice(0, cut));
-        remaining = remaining.slice(cut);
-      }
-    }
-
-    // 无分隔符的尾部只按字素切分一次，避免分块时拆开 emoji 或组合字符。
+    const chars = splitGraphemes(remaining);
     const limit = maxChunkSize >= 1 ? Math.floor(maxChunkSize) : DEFAULT_MAX_CHUNK_SIZE;
-    if ((!semanticEnabled || hasNextChunk) && remaining.length > limit) {
-      const chars = splitGraphemes(remaining);
-      let i = 0;
-      while (chars.length - i > limit) {
-        pending.push(chars.slice(i, i + limit).join(''));
-        i += limit;
+    // 独立的正则避免修改调用者的 lastIndex。
+    const delimiter = new RegExp(delimiters);
+    let start = 0;
+    while (start < chars.length) {
+      delimiter.lastIndex = 0;
+      const match = semanticEnabled && delimiter.exec(remaining);
+      let end = start;
+      if (match) {
+        // 正则使用 UTF-16 偏移。将切点移到字素末尾，零宽匹配也至少前进一个字素。
+        let units = match.index + (match[0].length || 1);
+        while (units > 0 && end < chars.length) units -= chars[end++].length;
+      } else {
+        end = semanticEnabled && !hasNextChunk ? chars.length : Math.min(start + limit, chars.length);
       }
-      remaining = chars.slice(i).join('');
-    }
-    if (!hasNextChunk && remaining) {
-      pending.push(remaining);
-      remaining = '';
+      // 下一次更新可能以组合字符开头，保留末尾尚未确认的块。
+      if (end === chars.length && hasNextChunk) break;
+      const chunk = chars.slice(start, end).join('');
+      pending.push(chunk);
+      remaining = remaining.slice(chunk.length);
+      start = end;
     }
 
     this.pendingChunks = pending;

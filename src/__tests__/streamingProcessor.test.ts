@@ -466,6 +466,34 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     vi.runAllTimers();
     expect(collector.updates).toEqual(['a😀', 'a😀b😀', 'a😀b😀c']);
   });
+
+  it.each([
+    [/(?=\.)/, 'abc.xyz', 'abc.'],
+    [/./, '😀z', '😀'],
+    [/ab/, 'ab\u0301c', 'ab\u0301'],
+    [/😀/u, 'a😀\u0301b', 'a😀\u0301'],
+  ] as const)('finishes the grapheme at a %s delimiter', (delimiters, text, first) => {
+    const { proc, collector } = make({ chunkDelay: 5, delimiters });
+    proc.handleContentUpdate(text);
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates[0]).toBe(first);
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(proc.getRenderedText()).toBe(text);
+  });
+
+  it('holds an ending delimiter until the next update confirms the grapheme', () => {
+    const { proc, collector } = make({ chunkDelay: 5, delimiters: /a👩/ });
+    proc.handleContentUpdate('a👩');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual([]);
+    proc.handleContentUpdate('a👩‍💻z');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['a👩‍💻', 'a👩‍💻z']);
+  });
 });
 
 function hasLoneSurrogate(s: string): boolean {
