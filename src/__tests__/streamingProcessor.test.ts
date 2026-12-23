@@ -436,6 +436,36 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
       expect(hasLoneSurrogate(u)).toBe(false);
     }
   });
+
+  it.each([true, false])('keeps emoji intact at forced chunk boundaries (semantic=%s)', (semanticEnabled) => {
+    const { proc, collector } = make({ chunkDelay: 5, charDelay: 2, semanticEnabled, maxChunkSize: 2 });
+    proc.handleContentUpdate('a😀bc');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    proc.handleContentUpdate('a😀bc🎉d');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+
+    expect(proc.getRenderedText()).toBe('a😀bc🎉d');
+    expect(collector.updates.some(hasLoneSurrogate)).toBe(false);
+    expect(collector.completed).toBe(true);
+  });
+
+  it('does not cut through a multi-code-point grapheme when emitting whole chunks', () => {
+    const { proc, collector } = make({ chunkDelay: 5, semanticEnabled: false, maxChunkSize: 1 });
+    proc.handleContentUpdate('e\u0301👩‍💻z');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['e\u0301', 'e\u0301👩‍💻', 'e\u0301👩‍💻z']);
+  });
+
+  it('keeps a full emoji delimiter on the preceding chunk', () => {
+    const { proc, collector } = make({ chunkDelay: 5, delimiters: /😀/gu });
+    proc.handleContentUpdate('a😀b😀c');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['a😀', 'a😀b😀', 'a😀b😀c']);
+  });
 });
 
 function hasLoneSurrogate(s: string): boolean {

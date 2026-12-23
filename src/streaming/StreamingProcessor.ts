@@ -205,37 +205,33 @@ export class StreamingProcessor<T = unknown> {
     const { semanticEnabled, delimiters = DEFAULT_DELIMITERS, maxChunkSize = DEFAULT_MAX_CHUNK_SIZE } = this.config;
     const pending: string[] = [];
     let remaining = this.buffer;
-
-    while (remaining.length > 0) {
-      let chunk = '';
-      if (semanticEnabled) {
-        const m = remaining.match(delimiters);
-        // `match` (no /g) already carries the match position; reuse it instead
-        // of re-scanning with indexOf.
-        const cut = m ? (m.index ?? 0) + 1 : -1;
-        if (cut > 0) {
-          chunk = remaining.slice(0, cut);
-          remaining = remaining.slice(cut);
-        } else if (remaining.length > maxChunkSize && hasNextChunk) {
-          chunk = remaining.slice(0, maxChunkSize);
-          remaining = remaining.slice(maxChunkSize);
-        } else if (!hasNextChunk) {
-          chunk = remaining;
-          remaining = '';
-        } else {
-          break;
-        }
-      } else if (remaining.length > maxChunkSize) {
-        chunk = remaining.slice(0, maxChunkSize);
-        remaining = remaining.slice(maxChunkSize);
-      } else if (!hasNextChunk) {
-        chunk = remaining;
-        remaining = '';
-      } else {
-        break;
+    if (semanticEnabled) {
+      // 用独立的正则保留 /g 的匹配位置，避免修改调用者的 lastIndex。
+      const delimiter = new RegExp(delimiters);
+      while (remaining) {
+        delimiter.lastIndex = 0;
+        const match = delimiter.exec(remaining);
+        if (!match || !match[0]) break;
+        const cut = match.index + match[0].length;
+        pending.push(remaining.slice(0, cut));
+        remaining = remaining.slice(cut);
       }
+    }
 
-      if (chunk.length > 0) pending.push(chunk);
+    // 无分隔符的尾部只按字素切分一次，避免分块时拆开 emoji 或组合字符。
+    const limit = maxChunkSize >= 1 ? Math.floor(maxChunkSize) : DEFAULT_MAX_CHUNK_SIZE;
+    if ((!semanticEnabled || hasNextChunk) && remaining.length > limit) {
+      const chars = splitGraphemes(remaining);
+      let i = 0;
+      while (chars.length - i > limit) {
+        pending.push(chars.slice(i, i + limit).join(''));
+        i += limit;
+      }
+      remaining = chars.slice(i).join('');
+    }
+    if (!hasNextChunk && remaining) {
+      pending.push(remaining);
+      remaining = '';
     }
 
     this.pendingChunks = pending;
