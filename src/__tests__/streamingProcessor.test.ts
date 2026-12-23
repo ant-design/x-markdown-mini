@@ -483,6 +483,17 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     expect(proc.getRenderedText()).toBe(text);
   });
 
+  it('rechecks anchored custom delimiters at the start of a new suffix', () => {
+    const { proc, collector } = make({ chunkDelay: 5, maxChunkSize: 2, delimiters: /^bbb/ });
+    proc.handleContentUpdate('aabbbq');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['aa', 'aabbb']);
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(proc.getRenderedText()).toBe('aabbbq');
+  });
+
   it('holds an ending delimiter until the next update confirms the grapheme', () => {
     const { proc, collector } = make({ chunkDelay: 5, delimiters: /a👩/ });
     proc.handleContentUpdate('a👩');

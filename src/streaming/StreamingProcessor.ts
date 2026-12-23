@@ -209,16 +209,19 @@ export class StreamingProcessor<T = unknown> {
     const limit = maxChunkSize >= 1 ? Math.floor(maxChunkSize) : DEFAULT_MAX_CHUNK_SIZE;
     // 独立的正则避免修改调用者的 lastIndex。
     const delimiter = new RegExp(delimiters);
+    let scan = semanticEnabled;
     let start = 0;
     while (start < chars.length) {
       delimiter.lastIndex = 0;
-      const match = semanticEnabled && delimiter.exec(remaining);
+      const match = scan && delimiter.exec(remaining);
       let end = start;
       if (match) {
         // 正则使用 UTF-16 偏移。将切点移到字素末尾，零宽匹配也至少前进一个字素。
         let units = match.index + (match[0].length || 1);
         while (units > 0 && end < chars.length) units -= chars[end++].length;
       } else {
+        // 默认分隔符只匹配单个字符，未命中时无需重扫后缀。自定义正则可能依赖起点。
+        if (delimiters === DEFAULT_DELIMITERS) scan = false;
         end = semanticEnabled && !hasNextChunk ? chars.length : Math.min(start + limit, chars.length);
       }
       // 下一次更新可能以组合字符开头，保留末尾尚未确认的块。
