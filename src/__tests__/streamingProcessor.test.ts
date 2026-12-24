@@ -545,6 +545,78 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     }
   });
 
+  it.each(['onUpdate', 'onPatch'] as const)('does not resume old playback after %s replaces the stream', (hook) => {
+    const updates: string[] = [];
+    const patches: string[] = [];
+    let replace = true;
+    function interrupt() {
+      if (!replace) return;
+      replace = false;
+      proc.reset();
+      proc.handleContentUpdate('new。end');
+      proc.runRenderLoop(false);
+    }
+    const proc = new StreamingProcessor<string>({
+      chunkDelay: 5,
+      transform: (s) => [s],
+      onComplete: vi.fn(),
+      onUpdate: (s) => {
+        updates.push(s);
+        if (hook === 'onUpdate') interrupt();
+      },
+      onPatch: (nodes) => {
+        patches.push(nodes.join(''));
+        if (hook === 'onPatch') interrupt();
+      },
+    });
+    proc.handleContentUpdate('old。tail');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(updates).toEqual(['old。', 'new。', 'new。end']);
+    expect(patches).toEqual(hook === 'onPatch' ? updates : updates.slice(1));
+    expect(proc.getRenderedText()).toBe('new。end');
+  });
+
+  it('leaves no timers when onPatch resets a character stream', () => {
+    const proc = new StreamingProcessor<string>({
+      charDelay: 1, transform: (s) => [s], onComplete: vi.fn(), onUpdate: vi.fn(),
+      onPatch: () => proc.reset(),
+    });
+    proc.handleContentUpdate('one。two');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(proc.getRenderedText()).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('can render a later update after a callback throws', () => {
+    const onComplete = vi.fn();
+    const proc = new StreamingProcessor<string>({
+      chunkDelay: 5, transform: (s) => [s], onComplete, onUpdate: vi.fn(),
+      onPatch: vi.fn().mockImplementationOnce(() => { throw new Error('host failure'); }),
+    });
+    proc.handleContentUpdate('a。b');
+    proc.runRenderLoop(true);
+    expect(() => vi.runAllTimers()).toThrow('host failure');
+    proc.handleContentUpdate('a。bc');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(proc.getRenderedText()).toBe('a。bc');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds custom punctuation delimiters that can still take a combining mark', () => {
+    const { proc, collector } = make({ chunkDelay: 5, delimiters: /a。/ });
+    proc.handleContentUpdate('a。');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual([]);
+    proc.handleContentUpdate('a。\u0301x');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['a。\u0301', 'a。\u0301x']);
+  });
+
   it('holds an ending delimiter until the next update confirms the grapheme', () => {
     const { proc, collector } = make({ chunkDelay: 5, delimiters: /a👩/ });
     proc.handleContentUpdate('a👩');

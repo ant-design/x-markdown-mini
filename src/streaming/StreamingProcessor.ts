@@ -93,7 +93,6 @@ export class StreamingProcessor<T = unknown> {
   // 已切分但尚未成块的尾部。下次追加只需重新判断最后一个字素。
   private tailChars: string[] = [];
   private tailLength = 0;
-  private chunkIndex = 0;
   /** 已渲染块的累计序号，用于数组变速延迟（charDelay/chunkDelay 为数组时按此取值）。 */
   private chunkRenderIndex = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -137,7 +136,6 @@ export class StreamingProcessor<T = unknown> {
     this.renderedText = '';
     this.previousMarkdown = '';
     this.pendingChunks = [];
-    this.chunkIndex = 0;
     this.chunkRenderIndex = 0;
     this.tailChars = [];
     this.tailLength = 0;
@@ -173,7 +171,7 @@ export class StreamingProcessor<T = unknown> {
 
     // 打字机模式：按语义/长度切块，依次推进
     this.splitIntoChunks();
-    if (this.pendingChunks.length || !hasNextChunk) this.scheduleNext();
+    if (this.pendingChunks.length || !hasNextChunk) this.scheduleNext(0);
   }
 
   /** 当前已输出给 UI 的完整 markdown 字符串 */
@@ -197,7 +195,7 @@ export class StreamingProcessor<T = unknown> {
     if (hasNextChunk) remaining = remaining.replace(/[\uD800-\uDBFF]$/, '');
     const chars = this.tailChars;
     if (remaining.length > this.tailLength) {
-      const last = chars.pop() ?? '';
+      const last = chars.pop() || '';
       for (const part of splitGraphemes(remaining.slice(this.tailLength - last.length))) {
         chars.push(part);
       }
@@ -220,50 +218,54 @@ export class StreamingProcessor<T = unknown> {
         if (delimiters === DEFAULT_DELIMITERS) scan = false;
         end = semanticEnabled && !hasNextChunk ? chars.length : Math.min(start + limit, chars.length);
       }
-      // 已闭合的句末或换行可立即输出。长度切点、零宽匹配和自定义
-      // emoji 分隔符仍需等下一次追加，避免拆开变体、肤色修饰符或 ZWJ。
-      if (end === chars.length && hasNextChunk && !(match && /[。？！…；：—，、\n.!?;,:]$/.test(match[0]))) break;
+      // 默认句末和换行直接输出。自定义匹配（包括标点）可能仍有组合字符。
+      if (hasNextChunk && end === chars.length) {
+        if (!match || (delimiters !== DEFAULT_DELIMITERS && !match[0].endsWith('\n'))) break;
+      }
       const chunk = chars.slice(start, end);
       this.pendingChunks.push(chunk);
       remaining = remaining.slice(chunk.join('').length);
       start = end;
     }
 
+    // 倒序存储，播完一块即可释放它，无需移动队列中的其余块。
+    this.pendingChunks.reverse();
     this.tailChars = start ? chars.slice(start) : chars;
     this.tailLength = remaining.length;
   }
 
-  private scheduleNext(): void {
-    const { chunkDelay, charDelay, onComplete } = this.config;
-    // 数组变速：本块的 char/chunk 延迟按已渲染块序号取值，块内保持恒定。
-    const interChunkDelay = this.chunkIndex === 0 ? 0 : resolveDelay(chunkDelay, this.chunkRenderIndex);
-
+  private scheduleNext(interChunkDelay = resolveDelay(this.config.chunkDelay, this.chunkRenderIndex)): void {
     this.timer = setTimeout(() => {
-      if (this.chunkIndex === this.pendingChunks.length) {
+      const queue = this.pendingChunks;
+      const chars = queue.pop();
+      if (!chars) {
         this.timer = null;
-        this.pendingChunks = [];
-        this.chunkIndex = 0;
         if (this.hasPendingChunks()) {
           this.runRenderLoop(this.currentHasNextChunk);
         } else if (!this.currentHasNextChunk) {
-          onComplete();
+          this.config.onComplete();
         }
         return;
       }
 
-      const chars = this.pendingChunks[this.chunkIndex];
-      const delay = resolveDelay(charDelay, this.chunkRenderIndex);
+      const delay = resolveDelay(this.config.charDelay, this.chunkRenderIndex);
       let index = 0;
       const step = (): void => {
         if (index < chars.length) {
           this.renderedText += delay > 0 ? chars[index++] : chars.join('');
-          this.flushNodes();
+          // 回调可以重置或替换当前流。旧计时器不能推进新队列。
+          try {
+            this.flushNodes();
+          } catch (error) {
+            if (queue === this.pendingChunks) this.reset();
+            throw error;
+          }
+          if (queue !== this.pendingChunks) return;
           if (delay > 0 && chars.length > 1) {
             this.timer = setTimeout(step, delay);
             return;
           }
         }
-        this.chunkIndex++;
         this.chunkRenderIndex++;
         this.scheduleNext();
       };
@@ -342,7 +344,9 @@ export class StreamingProcessor<T = unknown> {
   /** 重新解析 tail 部分，与 stableNodes 合并后 emit。 */
   private flushNodes(): void {
     const { onUpdate, onPatch, transform, fixup } = this.config;
+    const queue = this.pendingChunks;
     onUpdate(this.renderedText);
+    if (queue !== this.pendingChunks) return;
 
     this.advanceCommit();
     const tail = this.renderedText.slice(this.committedLen);
