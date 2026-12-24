@@ -34,13 +34,13 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 - 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
 - 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
 - 🚀 Born for speed — Markdown is lexed straight to tokens and then to nodes, no HTML round-trip.
-- ✅ Compatible — ES2018 output syntax with a built-in `Array/String.prototype.at` shim for runtimes missing `.at()`; CommonMark & GFM.
+- ✅ Compatible — bundle syntax capped at ES2018 with a built-in `Array/String.prototype.at` shim for engines missing `.at()`; CommonMark & GFM.
 
 ## Compatibility
 
 Built and shipped for the two major mini-program runtimes, resolved through a single import path with automatic runtime detection (`platform: 'auto'`). Platform differences (e.g. Alipay auto-upgrades images to https, ordered-list markers render as text so numbering starts identically on both) are smoothed over by the library at render time — nothing for consumers to handle.
 
-Runtime: output syntax targets ES2018 (bundled streaming fixup uses ES2018 regex lookbehind, which requires engine support such as Android V8 or iOS 16.4+); `Array.prototype.at` / `String.prototype.at`, which `marked` relies on, are shimmed inside the package (only when missing) to cover ES2018 runtimes without `.at()`. CI checks that the bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that list are not checked.
+Runtime: bundle syntax is capped at ES2018, and `Array.prototype.at` / `String.prototype.at` (used by `marked`) are shimmed inside the package when missing; the host JS engine still needs built-in features relied on by bundled dependencies (such as ES2018 regex lookbehind and ES2019 `String.prototype.trimEnd`, e.g. Android V8 or iOS 16.4+). CI checks that bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that scan list (such as `trimEnd`) are not checked.
 
 See the [capability matrix](https://x-markdown-mini.ant.design/docs/platforms-en) for the full matrix and fallback rules.
 
@@ -163,7 +163,7 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** — [KaTeX](https://katex.org/)-based, inline `$x^2$` and block `$$…$$`.
 - **CodeHighlight** — [highlight.js](https://highlightjs.org/)-based, 18 common languages by default.
 
-When using `<Markdown>` styles are bundled automatically. See the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for manual `@import` paths and options.
+When using `<Markdown>` styles are bundled automatically. For manual `@import` with the low-level `MiniNodeRenderer`, note that WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm (see [`examples/wechat/pages/js/js.wxss`](./examples/wechat/pages/js/js.wxss)); see the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for plugin options.
 
 ## Documentation
 

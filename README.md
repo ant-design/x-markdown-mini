@@ -34,13 +34,13 @@
 - 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`（微信端 LaTeX 公式除外），天然支持逐节点动画。
 - 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
 - 🚀 为速度而生 —— Markdown 直接 lex 成 token 再转成节点，没有 HTML 往返。
-- ✅ 兼容 —— 产物语法降至 ES2018，内置 `Array/String.prototype.at` 补丁兜底缺失 `.at()` 的运行环境；遵循 CommonMark 与 GFM。
+- ✅ 兼容 —— 构建产物语法限制在 ES2018 以内，内置 `Array/String.prototype.at` 补丁兜底缺失 `.at()` 的引擎；遵循 CommonMark 与 GFM。
 
 ## 兼容性
 
 面向两大主流小程序运行时构建与发布，通过同一条导入路径解析，运行时自动识别（`platform: 'auto'`）。平台差异（如支付宝图片自动升级 https、有序列表序号以文本渲染以保证两端起始值一致）由库在渲染层抹平，无需接入方处理。
 
-运行环境：产物语法为 ES2018（内置流式补全使用 ES2018 正则后行断言，需引擎支持，如 Android V8 或 iOS 16.4+）；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），覆盖尚未提供 `.at()` 的 ES2018 运行环境。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；列表之外的新方法不在检查范围内。
+运行环境：构建产物语法上限为 ES2018，并为 `marked` 用到的 `Array.prototype.at` / `String.prototype.at` 提供按需补丁（仅在缺失时注入）；宿主 JS 引擎仍需支持打包依赖用到的内置特性（如 ES2018 正则后行断言、ES2019 `String.prototype.trimEnd` 等，例如 Android V8 或 iOS 16.4+）。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；扫描列表之外的方法（如 `trimEnd`）不在检查范围内。
 
 完整能力矩阵与降级规则详见 [能力矩阵](https://x-markdown-mini.ant.design/docs/platforms)。
 
@@ -163,7 +163,7 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** —— 基于 [KaTeX](https://katex.org/)，支持行内 `$x^2$` 与块级 `$$…$$`。
 - **CodeHighlight** —— 基于 [highlight.js](https://highlightjs.org/)，默认支持 18 种常用语言。
 
-使用 `<Markdown>` 时样式自动随组件加载。手动 `@import` 路径与配置详见 [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) 与 [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) 文档。
+使用 `<Markdown>` 时样式自动随组件加载。若直接使用底层 `MiniNodeRenderer` 手动 `@import` 样式，注意微信 WXSS `@import` 仅支持指向「构建 npm」产物 `miniprogram_npm` 的相对路径（可参考 [`examples/wechat/pages/js/js.wxss`](./examples/wechat/pages/js/js.wxss)）；插件配置详见 [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) 与 [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) 文档。
 
 ## 文档
 
