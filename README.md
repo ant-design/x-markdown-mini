@@ -25,12 +25,12 @@
 
 ## ✨ 特性
 
-以 [`marked`](https://github.com/markedjs/marked) 作为底层 lexer，针对小程序运行时打包并 patch —— 直出原生节点，不走 `<rich-text>`，无 HTML 往返。
+以 [`marked`](https://github.com/markedjs/marked) 作为底层 lexer，针对小程序运行时打包并 patch —— 默认直出原生节点，不走 `<rich-text>`（微信端 LaTeX 公式除外），无 HTML 往返。
 
 - ⚖️ 轻量 —— 主包 gzip 约 33 KB（ESM 整库约 137 KB），内置 `marked` lexer，不依赖其他运行时。
 - 🧩 高拓展 —— 自定义语法（marked 扩展）与渲染（`miniRenderer`），直接输出小程序节点，也能接入自己的组件。
 - 📱 多端一致 —— 微信、支付宝同一条导入路径，运行时自动识别，平台差异在渲染层抹平。
-- 🤖 流式友好 —— 为 LLM Markdown 边出边渲而设计，已完成的段落直接复用，只重算末尾。
+- 🤖 流式友好 —— 为 LLM Markdown 边出边渲而设计，连续空行闭合的已完成块直接复用，只重算活跃末尾。
 - 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`（微信端 LaTeX 公式除外），天然支持逐节点动画。
 - 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
 - 🚀 为速度而生 —— Markdown 直接 lex 成 token 再转成节点，没有 HTML 往返。

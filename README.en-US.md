@@ -25,12 +25,12 @@ Streaming-friendly, lightweight, cross-platform Markdown renderer for mini-progr
 
 ## ✨ Features
 
-Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled and patched for mini-program runtimes — direct-to-native rendering, no `<rich-text>` and no HTML round-trip.
+Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled and patched for mini-program runtimes — direct-to-native rendering by default, no `<rich-text>` (except LaTeX formulas on WeChat) and no HTML round-trip.
 
 - ⚖️ Lightweight — ~33 KB gzip core (~137 KB ESM), built-in `marked` lexer, no other runtime dependency.
 - 🧩 Extensible — custom syntax (marked extensions) and rendering (`miniRenderer`) that emit mini-program nodes directly; bring your own components.
 - 📱 Consistent across platforms — WeChat & Alipay share one import path with automatic runtime detection; platform differences are smoothed over at render time.
-- 🤖 Streaming-friendly — built for rendering LLM Markdown as it arrives: finished blocks are reused, only the tail is re-rendered.
+- 🤖 Streaming-friendly — built for rendering LLM Markdown as it arrives: committed blocks closed by blank lines are reused, only the active tail is re-rendered.
 - 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
 - 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
 - 🚀 Born for speed — Markdown is lexed straight to tokens and then to nodes, no HTML round-trip.
