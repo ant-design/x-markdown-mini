@@ -20,6 +20,18 @@ import { XMarkdownMini } from '@ant-design/x-markdown-mini';
 import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
 ```
 
+## 样式引入
+
+使用 `<Markdown>` 时样式自动包含。直接使用底层 `MiniNodeRenderer` 时按平台手动引入（微信 WXSS `@import` 仅支持指向「构建 npm」产物 `miniprogram_npm` 的相对路径，层级按页面位置调整）：
+
+```css
+/* 支付宝 .acss */
+@import "@ant-design/x-markdown-mini/components/Markdown/index.acss";
+
+/* 微信 .wxss（以 pages/foo/foo.wxss 为例） */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";
+```
+
 ## 代码示例
 
 <code src="../../src/demos/plugins/CodeHighlightDemo.tsx"></code>

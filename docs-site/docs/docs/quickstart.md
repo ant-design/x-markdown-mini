@@ -134,9 +134,9 @@ const nodes = md.renderNodes({ content: '$E=mc^2$', platform: 'alipay' });
 @import "@ant-design/x-markdown-mini/plugins/Latex/style.acss";
 @import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.acss";
 
-/* 微信 .wxss */
-@import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
-@import "@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
+/* 微信 .wxss —— 仅支持指向「构建 npm」产物 miniprogram_npm 的相对路径（层级按页面位置调整） */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
 ```
 
 详细选项和自定义扩展入门见 [扩展与插件](/docs/extensions)。
