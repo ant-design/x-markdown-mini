@@ -26,7 +26,7 @@ Bundled automatically with `<Markdown>`. When using `MiniNodeRenderer` directly,
 
 ```css
 /* Alipay .acss */
-@import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.acss";
+@import "@ant-design/x-markdown-mini/components/Markdown/index.acss";
 
 /* WeChat .wxss (e.g. from pages/foo/foo.wxss) */
 @import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";

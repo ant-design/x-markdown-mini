@@ -26,7 +26,7 @@ import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
 
 ```css
 /* 支付宝 .acss */
-@import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.acss";
+@import "@ant-design/x-markdown-mini/components/Markdown/index.acss";
 
 /* 微信 .wxss（以 pages/foo/foo.wxss 为例） */
 @import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";
