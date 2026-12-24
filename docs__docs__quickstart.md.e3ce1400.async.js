@@ -72,7 +72,7 @@ const nodes = md.renderNodes({ content: '$E=mc^2$', platform: 'alipay' });
 @import "@ant-design/x-markdown-mini/plugins/Latex/style.acss";
 @import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.acss";
 
-/* \u5FAE\u4FE1 .wxss */
-@import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
-@import "@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
+/* \u5FAE\u4FE1 .wxss \u2014\u2014 \u4EC5\u652F\u6301\u6307\u5411\u300C\u6784\u5EFA npm\u300D\u4EA7\u7269 miniprogram_npm \u7684\u76F8\u5BF9\u8DEF\u5F84\uFF08\u5C42\u7EA7\u6309\u9875\u9762\u4F4D\u7F6E\u8C03\u6574\uFF09 */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
 `,paraId:23,tocIndex:7},{value:"\u8BE6\u7EC6\u9009\u9879\u548C\u81EA\u5B9A\u4E49\u6269\u5C55\u5165\u95E8\u89C1 ",paraId:24,tocIndex:7},{value:"\u6269\u5C55\u4E0E\u63D2\u4EF6",paraId:25,tocIndex:7},{value:"\u3002",paraId:24,tocIndex:7}]}}]);
