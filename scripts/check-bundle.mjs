@@ -69,7 +69,7 @@ const BUDGETS = [
   // raw +~11 KB / gzip +~2.5 KB: bundled marked-cjk-friendly (CJK code-point
   //   table + CJK-aware emStrong/del delimiter regexes). Measured mjs raw
   //   ~136.67 KB / gzip ~33.11 KB, index.js ~138.19 KB / ~33.59 KB.
-  // raw +~0.5 KB / gzip +~0.1 KB: CJK adjacency check (only take the extension's
+  // raw +~0.92 KB / gzip +~0.16 KB: CJK adjacency check (only take the extension's
   //   token next to CJK). Measured locally mjs raw ~137.59 KB, index.js
   //   ~139.11 KB / gzip ~33.75 KB; CI's gzip reads ~0.26 KB higher (34.01 KB).
   { file: 'index.mjs', rawMax: 138 * KB, gzipMax: 34 * KB },

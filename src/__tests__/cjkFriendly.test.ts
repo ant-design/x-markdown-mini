@@ -77,6 +77,11 @@ describe('cjkFriendly', () => {
       '**x:**é',
       'café**(x)**',
       '😀**(code)**',
+      '~*~\u2FE0',
+      '~*~\uFE20',
+      '~*~\uFE2E',
+      '\uFE2E~*~',
+      'Привет**(code)**',
     ];
     for (const md of cases) {
       expect(new XMarkdownMini().parse(md)).toEqual(new XMarkdownMini({ cjkFriendly: false }).parse(md));
