@@ -45,6 +45,8 @@ describe('cjkFriendly', () => {
     ['中文*斜体，*后文', ['em:斜体，']],
     ['~~删除。~~后文', ['del:删除。']],
     ['**重点：**请注意**另一处。**结束', ['strong:重点：', 'strong:另一处。']],
+    ['**“请*注意!*然后继续”**', ['strong:“请*注意!*然后继续”', 'em:注意!']],
+    ['**Note:***注意*', ['strong:Note:', 'em:注意']],
   ])('closes emphasis next to CJK text: %s', (md, expected) => {
     expect(emphasisOf(md)).toEqual(expected);
     expect(emphasisOf(md, { cjkFriendly: false })).not.toEqual(expected);
@@ -71,14 +73,31 @@ describe('cjkFriendly', () => {
       '~~.~~*',
       ' ~_*~a(,, ',
       ',],`~_~b',
+      // Non-ASCII but not CJK.
+      '~*~é',
+      'é~*~',
+      '**x:**é',
+      'café**(x)**',
+      '😀**(code)**',
+      '~*~\u2FE0',
+      '~*~\u2E9A',
+      '~*~\uFE20',
+      '~*~\uFE2E',
+      '\uFE2E~*~',
+      '~*~𝍸',
+      '𝍸~*~a',
+      'Привет**(code)**',
+      '~`中文*~`~*',
+      '~~old 中文_v1.*~~new',
+      '~~old **中文 version**~~new',
     ];
     for (const md of cases) {
       expect(new XMarkdownMini().parse(md)).toEqual(new XMarkdownMini({ cjkFriendly: false }).parse(md));
     }
   });
 
-  it('leaves random ASCII-only input untouched', () => {
-    const alphabet = ['*', '~', '_', 'a', 'b', '.', ',', ' ', '(', ')', '!', '`', '[', ']'];
+  it('leaves random input without CJK untouched', () => {
+    const alphabet = ['*', '~', '_', 'a', 'b', '.', ',', ' ', '(', ')', '!', '`', '[', ']', 'é', '😀'];
     let seed = 30;
     const random = () => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -98,6 +117,8 @@ describe('cjkFriendly', () => {
     expect(emphasisOf('**`code`**\u{30000}')).toEqual(['strong:`code`']);
     expect(emphasisOf('\u{20000}**(code)**')).toEqual(['strong:(code)']);
     expect(emphasisOf('漢\uFE00**(code)**')).toEqual(['strong:(code)']);
+    expect(emphasisOf('漢\u{E0100}**(code)**')).toEqual(['strong:(code)']);
+    expect(emphasisOf('**x:**\u{30000}')).toEqual(['strong:x:']);
   });
 
   it('never parses a subtree twice on deeply nested emphasis', () => {
