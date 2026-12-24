@@ -19,29 +19,24 @@ function resolveDelay(spec: number | number[], index: number): number {
 interface GraphemeSegmenter {
   segment(input: string): Iterable<{ segment: string }>;
 }
-let cachedSegmenter: GraphemeSegmenter | null = null;
-let segmenterResolved = false;
+let cachedSegmenter: GraphemeSegmenter | null | undefined;
 
 /**
  * 按 grapheme cluster 切分（emoji、组合字符不被劈开）。优先 Intl.Segmenter，
  * 不可用时回退 Array.from（已按 code point 迭代，至少不劈 surrogate pair）。
  */
 function splitGraphemes(text: string): string[] {
-  if (!segmenterResolved) {
-    segmenterResolved = true;
+  if (cachedSegmenter === undefined) {
     try {
       const Seg = (Intl as { Segmenter?: new () => GraphemeSegmenter }).Segmenter;
-      if (Seg) cachedSegmenter = new Seg();
+      cachedSegmenter = Seg ? new Seg() : null;
     } catch {
       cachedSegmenter = null;
     }
   }
-  if (cachedSegmenter) {
-    const out: string[] = [];
-    for (const s of cachedSegmenter.segment(text)) out.push(s.segment);
-    return out;
-  }
-  return Array.from(text);
+  return cachedSegmenter
+    ? Array.from(cachedSegmenter.segment(text), (s) => s.segment)
+    : Array.from(text);
 }
 
 export interface StreamingProcessorConfig<T> {
@@ -84,7 +79,6 @@ export interface StreamingProcessorConfig<T> {
  * - 否则走语义切块的"打字机"模式：按 delimiters / maxChunkSize 推进 renderedText
  */
 export class StreamingProcessor<T = unknown> {
-  private buffer = '';
   private renderedText = '';
   private previousMarkdown = '';
 
@@ -95,12 +89,13 @@ export class StreamingProcessor<T = unknown> {
   private committedFenceChar = '';
   private committedFenceLen = 0;
 
-  private pendingChunks: string[] = [];
+  private pendingChunks: string[][] = [];
+  // 已切分但尚未成块的尾部。下次追加只需重新判断最后一个字素。
+  private tailChars: string[] = [];
+  private tailLength = 0;
   private chunkIndex = 0;
   /** 已渲染块的累计序号，用于数组变速延迟（charDelay/chunkDelay 为数组时按此取值）。 */
   private chunkRenderIndex = 0;
-  private activeChunk = '';
-  private activeChunkOffset = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private currentHasNextChunk = false;
 
@@ -132,32 +127,27 @@ export class StreamingProcessor<T = unknown> {
     };
   }
 
-  /** 内容更新：增量则追加到 buffer，否则 reset 后整段替换。 */
+  /** 保留最新全文。未输出的部分等到当前队列播完后再切分。 */
   handleContentUpdate(content: string): void {
-    if (content.startsWith(this.previousMarkdown)) {
-      this.buffer += content.slice(this.previousMarkdown.length);
-    } else {
-      this.reset();
-      this.buffer = content;
-    }
+    if (!content.startsWith(this.previousMarkdown)) this.reset();
     this.previousMarkdown = content;
   }
 
   reset(): void {
-    this.buffer = '';
     this.renderedText = '';
     this.previousMarkdown = '';
     this.pendingChunks = [];
     this.chunkIndex = 0;
     this.chunkRenderIndex = 0;
-    this.activeChunk = '';
-    this.activeChunkOffset = 0;
+    this.tailChars = [];
+    this.tailLength = 0;
     this.stableNodes = [];
     this.committedLen = 0;
     this.committedInFence = false;
     this.committedFenceChar = '';
     this.committedFenceLen = 0;
-    this.cancelScheduledRender();
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
   }
 
   /**
@@ -167,14 +157,13 @@ export class StreamingProcessor<T = unknown> {
     this.currentHasNextChunk = hasNextChunk;
     const { chunkDelay, charDelay } = this.config;
 
-    this.cancelScheduledRender();
+    // 正在播放的块已经确定边界。让原有计时器播完后再处理新内容，
+    // 避免每次上游追加都把积压的块拼回 buffer 并重新切分。
+    if (this.timer !== null) return;
 
     if (isZeroDelay(chunkDelay) && isZeroDelay(charDelay)) {
       // 非打字机模式：直接把 buffer 一次性渲染出去
-      if (this.buffer.length > 0) {
-        this.renderedText += this.buffer;
-        this.buffer = '';
-      }
+      this.renderedText = this.previousMarkdown;
       this.flushNodes();
       if (!hasNextChunk) {
         this.config.onComplete();
@@ -183,9 +172,8 @@ export class StreamingProcessor<T = unknown> {
     }
 
     // 打字机模式：按语义/长度切块，依次推进
-    this.splitIntoChunks(hasNextChunk);
-    this.chunkIndex = 0;
-    this.scheduleNext();
+    this.splitIntoChunks();
+    if (this.pendingChunks.length || !hasNextChunk) this.scheduleNext();
   }
 
   /** 当前已输出给 UI 的完整 markdown 字符串 */
@@ -195,17 +183,25 @@ export class StreamingProcessor<T = unknown> {
 
   /** 是否还有待处理 chunks（外部可据此判断是否完成） */
   hasPendingChunks(): boolean {
-    return this.chunkIndex < this.pendingChunks.length || this.buffer.length > 0;
+    return this.renderedText.length < this.previousMarkdown.length;
   }
 
   // --- 内部 ---
 
-  /** 按 delimiters + maxChunkSize 把 buffer 切成 chunk 序列；hasNext=false 时 flush 末尾。 */
-  private splitIntoChunks(hasNextChunk: boolean): void {
-    const { semanticEnabled, delimiters = DEFAULT_DELIMITERS, maxChunkSize = DEFAULT_MAX_CHUNK_SIZE } = this.config;
-    const pending: string[] = [];
-    let remaining = this.buffer;
-    const chars = splitGraphemes(remaining);
+  /** 按 delimiters + maxChunkSize 把未输出部分切成 chunk 序列；hasNext=false 时 flush 末尾。 */
+  private splitIntoChunks(): void {
+    const { semanticEnabled, delimiters, maxChunkSize } = this.config;
+    const hasNextChunk = this.currentHasNextChunk;
+    // 网络切片可能只给出下一个码点的高代理项，先等低代理项到达。
+    let remaining = this.previousMarkdown.slice(this.renderedText.length);
+    if (hasNextChunk) remaining = remaining.replace(/[\uD800-\uDBFF]$/, '');
+    const chars = this.tailChars;
+    if (remaining.length > this.tailLength) {
+      const last = chars.pop() ?? '';
+      for (const part of splitGraphemes(remaining.slice(this.tailLength - last.length))) {
+        chars.push(part);
+      }
+    }
     const limit = maxChunkSize >= 1 ? Math.floor(maxChunkSize) : DEFAULT_MAX_CHUNK_SIZE;
     // 独立的正则避免修改调用者的 lastIndex。
     const delimiter = new RegExp(delimiters);
@@ -224,16 +220,17 @@ export class StreamingProcessor<T = unknown> {
         if (delimiters === DEFAULT_DELIMITERS) scan = false;
         end = semanticEnabled && !hasNextChunk ? chars.length : Math.min(start + limit, chars.length);
       }
-      // 下一次更新可能以组合字符开头，保留末尾尚未确认的块。
-      if (end === chars.length && hasNextChunk) break;
-      const chunk = chars.slice(start, end).join('');
-      pending.push(chunk);
-      remaining = remaining.slice(chunk.length);
+      // 已闭合的句末或换行可立即输出。长度切点、零宽匹配和自定义
+      // emoji 分隔符仍需等下一次追加，避免拆开变体、肤色修饰符或 ZWJ。
+      if (end === chars.length && hasNextChunk && !(match && /[。？！…；：—，、\n.!?;,:]$/.test(match[0]))) break;
+      const chunk = chars.slice(start, end);
+      this.pendingChunks.push(chunk);
+      remaining = remaining.slice(chunk.join('').length);
       start = end;
     }
 
-    this.pendingChunks = pending;
-    this.buffer = remaining;
+    this.tailChars = start ? chars.slice(start) : chars;
+    this.tailLength = remaining.length;
   }
 
   private scheduleNext(): void {
@@ -242,84 +239,36 @@ export class StreamingProcessor<T = unknown> {
     const interChunkDelay = this.chunkIndex === 0 ? 0 : resolveDelay(chunkDelay, this.chunkRenderIndex);
 
     this.timer = setTimeout(() => {
-      if (this.chunkIndex >= this.pendingChunks.length) {
-        if (this.buffer.length > 0) {
-          this.splitIntoChunks(this.currentHasNextChunk);
-          this.chunkIndex = 0;
-          if (this.pendingChunks.length > 0) {
-            this.scheduleNext();
-          } else {
-            // An unfinished semantic tail has nothing renderable yet. Wait for
-            // the next upstream update instead of polling with a 0ms timer.
-            this.timer = null;
-          }
-          return;
-        }
+      if (this.chunkIndex === this.pendingChunks.length) {
         this.timer = null;
-        this.activeChunk = '';
-        this.activeChunkOffset = 0;
-        if (!this.currentHasNextChunk) onComplete();
+        this.pendingChunks = [];
+        this.chunkIndex = 0;
+        if (this.hasPendingChunks()) {
+          this.runRenderLoop(this.currentHasNextChunk);
+        } else if (!this.currentHasNextChunk) {
+          onComplete();
+        }
         return;
       }
 
-      const chunk = this.pendingChunks[this.chunkIndex];
-      this.activeChunk = chunk;
-      this.activeChunkOffset = 0;
-      const cd = resolveDelay(charDelay, this.chunkRenderIndex);
-      const graphemes = cd > 0 ? splitGraphemes(chunk) : null;
-      if (cd > 0 && graphemes && graphemes.length > 1) {
-        // 打字机逐字（按 grapheme，避免劈坏 emoji/组合字符）。
-        let gi = 0;
-        let offset = 0;
-        const step = (): void => {
-          if (gi < graphemes.length) {
-            const g = graphemes[gi++];
-            this.renderedText += g;
-            offset += g.length;
-            this.activeChunkOffset = offset;
-            this.flushNodes();
-            this.timer = setTimeout(step, cd);
-          } else {
-            this.activeChunk = '';
-            this.activeChunkOffset = 0;
-            this.chunkIndex += 1;
-            this.chunkRenderIndex += 1;
-            this.scheduleNext();
+      const chars = this.pendingChunks[this.chunkIndex];
+      const delay = resolveDelay(charDelay, this.chunkRenderIndex);
+      let index = 0;
+      const step = (): void => {
+        if (index < chars.length) {
+          this.renderedText += delay > 0 ? chars[index++] : chars.join('');
+          this.flushNodes();
+          if (delay > 0 && chars.length > 1) {
+            this.timer = setTimeout(step, delay);
+            return;
           }
-        };
-        step();
-      } else {
-        this.renderedText += chunk;
-        this.activeChunk = '';
-        this.activeChunkOffset = 0;
-        this.chunkIndex += 1;
-        this.chunkRenderIndex += 1;
-        this.flushNodes();
+        }
+        this.chunkIndex++;
+        this.chunkRenderIndex++;
         this.scheduleNext();
-      }
+      };
+      step();
     }, interChunkDelay);
-  }
-
-  private cancelScheduledRender(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-
-    let remaining = '';
-    let startIndex = this.chunkIndex;
-    if (this.activeChunk) {
-      remaining += this.activeChunk.slice(this.activeChunkOffset);
-      startIndex = this.chunkIndex + 1;
-    }
-    if (startIndex < this.pendingChunks.length) {
-      remaining += this.pendingChunks.slice(startIndex).join('');
-    }
-    if (remaining) this.buffer = remaining + this.buffer;
-    this.pendingChunks = [];
-    this.chunkIndex = 0;
-    this.activeChunk = '';
-    this.activeChunkOffset = 0;
   }
 
   /** 推进 commit 点：从上次 committedLen 开始增量扫描，找 fenced code 之外的最后一段「双换行」位置。 */

@@ -494,6 +494,57 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     expect(proc.getRenderedText()).toBe('aabbbq');
   });
 
+  it.each(['第一句。', '一行\n', 'tail\r\n'])('flushes a complete separator before the next push: %j', (text) => {
+    const { proc, collector } = make({ chunkDelay: 5 });
+    proc.handleContentUpdate(text);
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual([text]);
+    expect(collector.completed).toBe(false);
+    expect(proc.hasPendingChunks()).toBe(false);
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.completed).toBe(true);
+  });
+
+  it.each([
+    ['👍', '🏽'],
+    ['👩', '\u200d💻'],
+    ['❤', '\ufe0f'],
+    ['👍\ud83c', '\udffd'],
+  ])('holds a possible continuation of %s across pushes', (base, suffix) => {
+    const { proc, collector } = make({ charDelay: 1, maxChunkSize: 1 });
+    proc.handleContentUpdate('a' + base);
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['a']);
+    proc.handleContentUpdate('a' + base + suffix + '。');
+    proc.runRenderLoop(true);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['a', 'a' + base + suffix, 'a' + base + suffix + '。']);
+  });
+
+  it('does not segment a queued backlog again on every push or character tick', () => {
+    const { Segmenter } = Intl as typeof Intl & { Segmenter: { prototype: { segment(text: string): unknown } } };
+    const segment = vi.spyOn(Segmenter.prototype, 'segment');
+    try {
+      const { proc } = make({ charDelay: 1, maxChunkSize: 16 });
+      let text = 'a'.repeat(512);
+      for (let i = 0; i < 32; i++) {
+        text += 'b';
+        proc.handleContentUpdate(text);
+        proc.runRenderLoop(true);
+        vi.advanceTimersByTime(1);
+      }
+      proc.runRenderLoop(false);
+      vi.runAllTimers();
+      expect(proc.getRenderedText()).toBe(text);
+      expect(segment.mock.calls.reduce((n, [s]) => n + s.length, 0)).toBeLessThan(text.length * 2);
+    } finally {
+      segment.mockRestore();
+    }
+  });
+
   it('holds an ending delimiter until the next update confirms the grapheme', () => {
     const { proc, collector } = make({ chunkDelay: 5, delimiters: /a👩/ });
     proc.handleContentUpdate('a👩');
