@@ -8,6 +8,12 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.2.2
+
+`2026-12-24`
+
+- **Fixed**: `cjkFriendly` previously treated any non-ASCII BMP character (`U+0080–U+FFFF`) as CJK-adjacent, causing delimiters next to accented Latin, Cyrillic, emoji, and other non-CJK text (such as `café**(x)**`, `😀**(code)**`, and `~*~é`) to diverge from CommonMark / GFM (#33). Adjacency now checks the exact CJK code-point ranges from `marked-cjk-friendly@0.1.3` (including variation selectors) scoped to the matching delimiter marker, so input without CJK parses identically to `marked`, while split adjacent runs and mixed nested emphasis (such as `**Note:***注意*`, `**“请*注意!*然后继续”**`, and `~~old **中文 version**~~new`) close as expected.
+
 ## 1.2.1
 
 `2026-12-14`
