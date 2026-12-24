@@ -69,10 +69,10 @@ const BUDGETS = [
   // raw +~11 KB / gzip +~2.5 KB: bundled marked-cjk-friendly (CJK code-point
   //   table + CJK-aware emStrong/del delimiter regexes). Measured mjs raw
   //   ~136.67 KB / gzip ~33.11 KB, index.js ~138.19 KB / ~33.59 KB.
-  // raw +~1.54 KB / gzip +~0.14 KB: CJK adjacency check (exact CJK ranges from
-  //   marked-cjk-friendly 0.1.3 + outer/inner unmasked delimiter check). Measured
-  //   locally mjs raw ~138.21 KB / gzip ~33.25 KB, index.js ~139.73 KB / gzip
-  //   ~33.72 KB; CI's gzip reads ~0.26 KB higher (~34.0 KB).
+  // raw +~1.88 KB / gzip +~0.25 KB: CJK adjacency check (exact CJK ranges from
+  //   marked-cjk-friendly 0.1.3 + marker-scoped outer/inner unmasked delimiter
+  //   check). Measured locally mjs raw ~138.55 KB / gzip ~33.36 KB, index.js
+  //   ~140.07 KB / gzip ~33.84 KB; CI's gzip reads ~0.26 KB higher (~34.1 KB).
   { file: 'index.mjs', rawMax: 139 * KB, gzipMax: 34 * KB },
   { file: 'index.js', rawMax: 141 * KB, gzipMax: 34.5 * KB },
   // 微信专用主库副本（通过 package.json#miniprogram 进入）
