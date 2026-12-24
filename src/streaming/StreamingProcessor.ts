@@ -236,8 +236,7 @@ export class StreamingProcessor<T = unknown> {
 
   private scheduleNext(interChunkDelay = resolveDelay(this.config.chunkDelay, this.chunkRenderIndex)): void {
     this.timer = setTimeout(() => {
-      const queue = this.pendingChunks;
-      const chars = queue.pop();
+      const chars = this.pendingChunks.pop();
       if (!chars) {
         this.timer = null;
         if (this.hasPendingChunks()) {
@@ -251,23 +250,17 @@ export class StreamingProcessor<T = unknown> {
       const delay = resolveDelay(this.config.charDelay, this.chunkRenderIndex);
       let index = 0;
       const step = (): void => {
-        if (index < chars.length) {
-          this.renderedText += delay > 0 ? chars[index++] : chars.join('');
-          // 回调可以重置或替换当前流。旧计时器不能推进新队列。
-          try {
-            this.flushNodes();
-          } catch (error) {
-            if (queue === this.pendingChunks) this.reset();
-            throw error;
-          }
-          if (queue !== this.pendingChunks) return;
-          if (delay > 0 && chars.length > 1) {
-            this.timer = setTimeout(step, delay);
-            return;
-          }
+        const emit = index < chars.length;
+        if (emit) this.renderedText += delay > 0 ? chars[index++] : chars.join('');
+
+        // 先安排下一步。回调重置流时能直接取消它，抛错时也不会丢掉已收到的追加内容。
+        if (emit && delay > 0 && chars.length > 1) {
+          this.timer = setTimeout(step, delay);
+        } else {
+          this.chunkRenderIndex++;
+          this.scheduleNext();
         }
-        this.chunkRenderIndex++;
-        this.scheduleNext();
+        if (emit) this.flushNodes();
       };
       step();
     }, interChunkDelay);

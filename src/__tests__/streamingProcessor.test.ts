@@ -589,6 +589,28 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('keeps an appended final update when the host callback throws', () => {
+    const updates: string[] = [];
+    const onComplete = vi.fn();
+    const proc = new StreamingProcessor<string>({
+      chunkDelay: 5,
+      transform: (s) => [s],
+      onComplete,
+      onUpdate: (s) => updates.push(s),
+      onPatch: vi.fn().mockImplementationOnce(() => {
+        proc.handleContentUpdate('first。last');
+        proc.runRenderLoop(false);
+        throw new Error('host failure');
+      }),
+    });
+    proc.handleContentUpdate('first。');
+    proc.runRenderLoop(true);
+    expect(() => vi.runAllTimers()).toThrow('host failure');
+    vi.runAllTimers();
+    expect(updates).toEqual(['first。', 'first。last']);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it('can render a later update after a callback throws', () => {
     const onComplete = vi.fn();
     const proc = new StreamingProcessor<string>({
