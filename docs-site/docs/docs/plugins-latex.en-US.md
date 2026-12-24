@@ -11,13 +11,25 @@ group:
 
 # Formula
 
-The `Latex` plugin uses KaTeX to convert inline and block formulas into `MiniNode[]`. The plugin only generates nodes; import the stylesheet separately (see the style file in the demo).
+The `Latex` plugin uses KaTeX to convert inline and block formulas into `MiniNode[]`. Styles are bundled automatically when using `<Markdown>`; import the stylesheet manually only when rendering directly with `MiniNodeRenderer`.
 
 ## Introduce
 
 ```ts
 import { XMarkdownMini } from '@ant-design/x-markdown-mini';
 import Latex from '@ant-design/x-markdown-mini/plugins/Latex';
+```
+
+## Style import
+
+Not needed with `<Markdown>`. When using `MiniNodeRenderer` directly, import per platform (WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm; adjust `../` depth for your page location):
+
+```css
+/* Alipay .acss */
+@import "@ant-design/x-markdown-mini/plugins/Latex/style.acss";
+
+/* WeChat .wxss (e.g. from pages/foo/foo.wxss) */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";
 ```
 
 ## Code sample
@@ -28,7 +40,7 @@ Supports the `$...$`, `$$...$$`, `\(...\)` and `\[...\]` delimiters.
 
 ## Error handling
 
-With `throwOnError: false`, a broken formula renders as its source text; use `onError` to emit custom error nodes instead:
+The plugin always intercepts KaTeX parse errors internally (passing `katexOptions: { throwOnError: false }` does not keep raw source text, avoiding broken-formula flicker while streaming). Without `onError`, invalid formulas emit no nodes (`[]`); pass `onError` whenever you want a fallback (such as raw source or custom error nodes — its return value is rendered directly):
 
 ```ts
 Latex({

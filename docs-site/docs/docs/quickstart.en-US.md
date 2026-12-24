@@ -134,9 +134,9 @@ const nodes = md.renderNodes({ content: '$E=mc^2$', platform: 'alipay' });
 @import "@ant-design/x-markdown-mini/plugins/Latex/style.acss";
 @import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.acss";
 
-/* WeChat .wxss */
-@import "@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
-@import "@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
+/* WeChat .wxss — must use a relative path into miniprogram_npm after building npm (adjust ../ depth per page) */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/CodeHighlight/style.wxss";
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/plugins/Latex/style.wxss";
 ```
 
 For detailed options and a custom-extension primer, see [Extensions & Plugins](/docs/extensions-en).
