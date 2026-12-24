@@ -163,7 +163,7 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** — [KaTeX](https://katex.org/)-based, inline `$x^2$` and block `$$…$$`.
 - **CodeHighlight** — [highlight.js](https://highlightjs.org/)-based, 18 common languages by default.
 
-When using `<Markdown>` styles are bundled automatically. For manual `@import` with the low-level `MiniNodeRenderer`, note that WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm (see [`examples/wechat/pages/js/js.wxss`](./examples/wechat/pages/js/js.wxss)); see the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for plugin options.
+When using `<Markdown>` styles are bundled automatically. For manual `@import` with the low-level `MiniNodeRenderer`, note that WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm (e.g. `@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";`, see [`examples/wechat/pages/js/js.wxss`](https://github.com/ant-design/x-markdown-mini/blob/main/examples/wechat/pages/js/js.wxss)); see the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for plugin options.
 
 ## Documentation
 

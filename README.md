@@ -163,7 +163,7 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** —— 基于 [KaTeX](https://katex.org/)，支持行内 `$x^2$` 与块级 `$$…$$`。
 - **CodeHighlight** —— 基于 [highlight.js](https://highlightjs.org/)，默认支持 18 种常用语言。
 
-使用 `<Markdown>` 时样式自动随组件加载。若直接使用底层 `MiniNodeRenderer` 手动 `@import` 样式，注意微信 WXSS `@import` 仅支持指向「构建 npm」产物 `miniprogram_npm` 的相对路径（可参考 [`examples/wechat/pages/js/js.wxss`](./examples/wechat/pages/js/js.wxss)）；插件配置详见 [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) 与 [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) 文档。
+使用 `<Markdown>` 时样式自动随组件加载。若直接使用底层 `MiniNodeRenderer` 手动 `@import` 样式，注意微信 WXSS `@import` 仅支持指向「构建 npm」产物 `miniprogram_npm` 的相对路径（如 `@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";`，可参考 [`examples/wechat/pages/js/js.wxss`](https://github.com/ant-design/x-markdown-mini/blob/main/examples/wechat/pages/js/js.wxss)）；插件配置详见 [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex) 与 [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight) 文档。
 
 ## 文档
 
