@@ -16,8 +16,11 @@ function resolveDelay(spec: number | number[], index: number): number {
   return spec;
 }
 
+interface GraphemeSegments extends Iterable<{ segment: string }> {
+  containing(index: number): { index: number; segment: string } | undefined;
+}
 interface GraphemeSegmenter {
-  segment(input: string): Iterable<{ segment: string }>;
+  segment(input: string): GraphemeSegments;
 }
 let cachedSegmenter: GraphemeSegmenter | null | undefined;
 
@@ -25,7 +28,7 @@ let cachedSegmenter: GraphemeSegmenter | null | undefined;
  * 按 grapheme cluster 切分（emoji、组合字符不被劈开）。优先 Intl.Segmenter，
  * 不可用时回退 Array.from（已按 code point 迭代，至少不劈 surrogate pair）。
  */
-function splitGraphemes(text: string): string[] {
+function getSegmenter(): GraphemeSegmenter | null {
   if (cachedSegmenter === undefined) {
     try {
       const Seg = (Intl as { Segmenter?: new () => GraphemeSegmenter }).Segmenter;
@@ -34,9 +37,30 @@ function splitGraphemes(text: string): string[] {
       cachedSegmenter = null;
     }
   }
-  return cachedSegmenter
-    ? Array.from(cachedSegmenter.segment(text), (s) => s.segment)
-    : Array.from(text);
+  return cachedSegmenter;
+}
+
+function splitGraphemes(text: string): string[] {
+  const segmenter = getSegmenter();
+  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
+}
+
+/** 整块播放时按 UTF-16 偏移切字符串，只在需要切开文本时定位字素。 */
+function graphemeEnd(text: string) {
+  let segments: GraphemeSegments | undefined;
+  // 相邻 ASCII 和基本汉字之间（CRLF 除外）已有明确边界，其他组合交给分词器。
+  const simple = (code: number) => code < 128 || (code >= 0x4e00 && code <= 0x9fff);
+  return (index: number): number => {
+    if (index >= text.length - 1) return text.length;
+    const a = text.charCodeAt(index);
+    const b = text.charCodeAt(index + 1);
+    if (simple(a) && simple(b) && !(a === 13 && b === 10)) return index + 1;
+    const segmenter = getSegmenter();
+    if (!segmenter) return index + ((text.codePointAt(index) ?? 0) > 0xffff ? 2 : 1);
+    segments ??= segmenter.segment(text);
+    const part = segments.containing(index)!;
+    return part.index + part.segment.length;
+  };
 }
 
 export interface StreamingProcessorConfig<T> {
@@ -89,14 +113,12 @@ export class StreamingProcessor<T = unknown> {
   private committedFenceChar = '';
   private committedFenceLen = 0;
 
-  private pendingChunks: string[][] = [];
-  // 已切分但尚未成块的尾部。下次追加只需重新判断最后一个字素。
-  private tailChars: string[] = [];
-  private tailLength = 0;
+  private pendingChunks: string[] = [];
   /** 已渲染块的累计序号，用于数组变速延迟（charDelay/chunkDelay 为数组时按此取值）。 */
   private chunkRenderIndex = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private currentHasNextChunk = false;
+  private patchDelivered = true;
 
   private readonly config: {
     transform: (markdown: string) => T[];
@@ -136,9 +158,8 @@ export class StreamingProcessor<T = unknown> {
     this.renderedText = '';
     this.previousMarkdown = '';
     this.pendingChunks = [];
+    this.patchDelivered = true;
     this.chunkRenderIndex = 0;
-    this.tailChars = [];
-    this.tailLength = 0;
     this.stableNodes = [];
     this.committedLen = 0;
     this.committedInFence = false;
@@ -191,76 +212,68 @@ export class StreamingProcessor<T = unknown> {
     const { semanticEnabled, delimiters, maxChunkSize } = this.config;
     const hasNextChunk = this.currentHasNextChunk;
     // 网络切片可能只给出下一个码点的高代理项，先等低代理项到达。
-    let remaining = this.previousMarkdown.slice(this.renderedText.length);
-    if (hasNextChunk) remaining = remaining.replace(/[\uD800-\uDBFF]$/, '');
-    const chars = this.tailChars;
-    if (remaining.length > this.tailLength) {
-      const last = chars.pop() || '';
-      for (const part of splitGraphemes(remaining.slice(this.tailLength - last.length))) {
-        chars.push(part);
-      }
-    }
+    let text = this.previousMarkdown.slice(this.renderedText.length);
+    if (hasNextChunk) text = text.replace(/[\uD800-\uDBFF]$/, '');
     const limit = maxChunkSize >= 1 ? Math.floor(maxChunkSize) : DEFAULT_MAX_CHUNK_SIZE;
-    // 独立的正则避免修改调用者的 lastIndex。
+    const boundary = graphemeEnd(text);
     const delimiter = new RegExp(delimiters);
     let scan = semanticEnabled;
     let start = 0;
-    while (start < chars.length) {
+    while (start < text.length) {
       delimiter.lastIndex = 0;
-      const match = scan && delimiter.exec(remaining);
-      let end = start;
-      if (match) {
-        // 正则使用 UTF-16 偏移。将切点移到字素末尾，零宽匹配也至少前进一个字素。
-        let units = match.index + (match[0].length || 1);
-        while (units > 0 && end < chars.length) units -= chars[end++].length;
-      } else {
-        // 默认分隔符只匹配单个字符，未命中时无需重扫后缀。自定义正则可能依赖起点。
-        if (delimiters === DEFAULT_DELIMITERS) scan = false;
-        end = semanticEnabled && !hasNextChunk ? chars.length : Math.min(start + limit, chars.length);
+      const match = scan && delimiter.exec(text.slice(start));
+      // 正则使用 UTF-16 偏移。零宽匹配也至少前进一个字素。
+      let end = match ? boundary(start + match.index + (match[0].length || 1) - 1) : text.length;
+      if (!match && delimiters === DEFAULT_DELIMITERS) scan = false;
+
+      // 自定义分隔符可能再接组合符。先按上限输出完整前缀，只保留未确认的尾部。
+      const hold =
+        hasNextChunk && end === text.length && match && delimiters !== DEFAULT_DELIMITERS && !match[0].endsWith('\n');
+      if (hold || (!match && (hasNextChunk || !semanticEnabled))) {
+        end = start;
+        for (let i = 0; i < limit && end < text.length; i++) end = boundary(end);
+        if (hasNextChunk && end === text.length) break;
       }
-      // 默认句末和换行直接输出。自定义匹配（包括标点）可能仍有组合字符。
-      if (hasNextChunk && end === chars.length) {
-        if (!match || (delimiters !== DEFAULT_DELIMITERS && !match[0].endsWith('\n'))) break;
-      }
-      const chunk = chars.slice(start, end);
-      this.pendingChunks.push(chunk);
-      remaining = remaining.slice(chunk.join('').length);
+      this.pendingChunks.push(text.slice(start, end));
       start = end;
     }
-
-    // 倒序存储，播完一块即可释放它，无需移动队列中的其余块。
     this.pendingChunks.reverse();
-    this.tailChars = start ? chars.slice(start) : chars;
-    this.tailLength = remaining.length;
   }
 
   private scheduleNext(interChunkDelay = resolveDelay(this.config.chunkDelay, this.chunkRenderIndex)): void {
     this.timer = setTimeout(() => {
-      const chars = this.pendingChunks.pop();
-      if (!chars) {
+      const chunk = this.pendingChunks.pop();
+      if (!chunk) {
         this.timer = null;
         if (this.hasPendingChunks()) {
           this.runRenderLoop(this.currentHasNextChunk);
-        } else if (!this.currentHasNextChunk) {
+        } else if (!this.currentHasNextChunk && this.patchDelivered) {
           this.config.onComplete();
         }
         return;
       }
 
       const delay = resolveDelay(this.config.charDelay, this.chunkRenderIndex);
+      // 只在逐字播放时切分当前块，不为整段输入分配字素数组。
+      const chars = delay > 0 ? splitGraphemes(chunk) : [chunk];
       let index = 0;
       const step = (): void => {
         const emit = index < chars.length;
-        if (emit) this.renderedText += delay > 0 ? chars[index++] : chars.join('');
+        if (emit) this.renderedText += chars[index++];
 
         // 先安排下一步。回调重置流时能直接取消它，抛错时也不会丢掉已收到的追加内容。
-        if (emit && delay > 0 && chars.length > 1) {
+        if (emit && chars.length > 1) {
           this.timer = setTimeout(step, delay);
         } else {
           this.chunkRenderIndex++;
           this.scheduleNext();
         }
-        if (emit) this.flushNodes();
+        if (emit) {
+          // 若最终回调抛错，已排期的计时器不能把未送达的 patch 当作完成。
+          this.patchDelivered = false;
+          this.flushNodes();
+          this.patchDelivered = true;
+        }
       };
       step();
     }, interChunkDelay);

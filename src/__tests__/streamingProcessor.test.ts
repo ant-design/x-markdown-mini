@@ -524,6 +524,63 @@ describe('StreamingProcessor — variable-speed (array) timing', () => {
     expect(collector.updates).toEqual(['a', 'a' + base + suffix, 'a' + base + suffix + '。']);
   });
 
+  it.each([0, 1])('caps a held custom end match with charDelay=%i', (charDelay) => {
+    for (const [delimiters, last] of [[/[.!?]|$/, 'z'], [/!/, '!']] as const) {
+      const { proc, collector } = make({ chunkDelay: 1, charDelay, maxChunkSize: 4, delimiters });
+      const prefix = 'abc👩‍💻efgh';
+      proc.handleContentUpdate(prefix + last);
+      proc.runRenderLoop(true);
+      vi.runAllTimers();
+      expect(proc.getRenderedText()).toBe(prefix);
+      if (!charDelay) expect(collector.updates).toEqual(['abc👩‍💻', prefix]);
+      proc.handleContentUpdate(prefix + last + '\u0301');
+      proc.runRenderLoop(false);
+      vi.runAllTimers();
+      expect(proc.getRenderedText()).toBe(prefix + last + '\u0301');
+      expect(collector.completed).toBe(true);
+    }
+  });
+
+  it.each(['onUpdate', 'fixup', 'transform', 'onPatch'] as const)(
+    'does not signal completion if the last %s throws',
+    (hook) => {
+      const onComplete = vi.fn();
+      const fail = vi.fn().mockImplementationOnce(() => { throw new Error('last flush'); });
+      const proc = new StreamingProcessor<string>({
+        chunkDelay: 1, transform: (s) => [s], onUpdate: vi.fn(), onPatch: vi.fn(), onComplete,
+        [hook]: fail,
+      });
+      proc.handleContentUpdate('last');
+      proc.runRenderLoop(false);
+      expect(() => vi.runAllTimers()).toThrow('last flush');
+      vi.runAllTimers();
+      expect(onComplete).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps combining marks attached at the size limit in whole chunks', () => {
+    const { proc, collector } = make({ chunkDelay: 1, maxChunkSize: 2, semanticEnabled: false });
+    proc.handleContentUpdate('中a\u0301字汉\ufe0f文');
+    proc.runRenderLoop(false);
+    vi.runAllTimers();
+    expect(collector.updates).toEqual(['中a\u0301', '中a\u0301字汉\ufe0f', '中a\u0301字汉\ufe0f文']);
+  });
+
+  it('does not segment a long final whole chunk without a cut', () => {
+    const { Segmenter } = Intl as typeof Intl & { Segmenter: { prototype: { segment(text: string): unknown } } };
+    const segment = vi.spyOn(Segmenter.prototype, 'segment');
+    try {
+      const { proc } = make({ chunkDelay: 1, charDelay: 0 });
+      const text = 'a'.repeat(10000);
+      proc.handleContentUpdate(text);
+      proc.runRenderLoop(false);
+      expect(segment).not.toHaveBeenCalled();
+      proc.reset();
+    } finally {
+      segment.mockRestore();
+    }
+  });
+
   it('does not segment a queued backlog again on every push or character tick', () => {
     const { Segmenter } = Intl as typeof Intl & { Segmenter: { prototype: { segment(text: string): unknown } } };
     const segment = vi.spyOn(Segmenter.prototype, 'segment');
