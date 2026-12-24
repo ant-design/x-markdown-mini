@@ -5,30 +5,27 @@ type Token = { type?: unknown; raw?: unknown };
 type Tokenize = (this: TokenizerThis, src: string, maskedSrc: string, prevChar?: string) => unknown;
 type TokenizerThis = { lexer: { inlineTokens: (text: string) => unknown } };
 
-// marked-cjk-friendly 0.1.3's CJK set, merged into contiguous CJK blocks to keep the bundle
-// small while excluding unassigned gaps (U+2FE0..U+2FEF) and non-CJK Combining Half Marks
-// (U+FE20..U+FE2F, e.g. Cyrillic U+FE2E/U+FE2F).
+// Exact CJK code-point ranges from marked-cjk-friendly 0.1.3 (excludes unassigned gaps such as
+// U+2E9A, U+2FE0..U+2FEF, U+1D377..U+1D37F and non-CJK blocks such as U+FE20..U+FE2F).
 const CJK =
-  '\\u1100-\\u11ff\\u20a9\\u2329\\u232a\\u2630-\\u2637\\u268a-\\u268f\\u2e80-\\u2fdf\\u2ff0-\\ua4cf\\ua960-\\ua97f\\uac00-\\ud7ff\\uf900-\\ufaff\\ufe10-\\ufe19\\ufe30-\\ufe6b\\uff01-\\uffee\\u{16fe0}-\\u{1b2ff}\\u{1d300}-\\u{1d37f}\\u{1f1ae}\\u{1f200}-\\u{1f265}\\u{1f7da}\\u{20000}-\\u{3fffd}';
-const CJK_START = new RegExp(`^[${CJK}]`, 'u');
-// A CJK character at the end, optionally followed by a variation selector (like the extension).
-const CJK_END = new RegExp(`[${CJK}](?:[\\ufe00-\\ufe0f]|[\\u{e0100}-\\u{e01ef}])?$`, 'u');
+  '\\u1100-\\u11ff\\u20a9\\u2329-\\u232a\\u2630-\\u2637\\u268a-\\u268f\\u2e80-\\u2e99\\u2e9b-\\u2ef3\\u2f00-\\u2fd5\\u2ff0-\\u303e\\u3041-\\u3096\\u3099-\\u30ff\\u3105-\\u312f\\u3131-\\u318e\\u3190-\\u31e5\\u31ef-\\u321e\\u3220-\\u3247\\u3250-\\ua48c\\ua490-\\ua4c6\\ua960-\\ua97c\\uac00-\\ud7a3\\ud7b0-\\ud7c6\\ud7cb-\\ud7fb\\uf900-\\ufaff\\ufe10-\\ufe19\\ufe30-\\ufe52\\ufe54-\\ufe66\\ufe68-\\ufe6b\\uff01-\\uffbe\\uffc2-\\uffc7\\uffca-\\uffcf\\uffd2-\\uffd7\\uffda-\\uffdc\\uffe0-\\uffe6\\uffe8-\\uffee\\u{16fe0}-\\u{16fe4}\\u{16ff0}-\\u{16ff6}\\u{17000}-\\u{18cda}\\u{18cff}-\\u{18d20}\\u{18d80}-\\u{18df2}\\u{18e00}-\\u{19191}\\u{191a0}-\\u{191d2}\\u{1aff0}-\\u{1aff3}\\u{1aff5}-\\u{1affb}\\u{1affd}-\\u{1affe}\\u{1b000}-\\u{1b128}\\u{1b132}\\u{1b150}-\\u{1b152}\\u{1b155}\\u{1b164}-\\u{1b168}\\u{1b170}-\\u{1b2fb}\\u{1d300}-\\u{1d356}\\u{1d360}-\\u{1d376}\\u{1f1ae}\\u{1f200}\\u{1f202}\\u{1f210}-\\u{1f219}\\u{1f21b}-\\u{1f22e}\\u{1f230}-\\u{1f231}\\u{1f237}\\u{1f23b}\\u{1f240}-\\u{1f248}\\u{1f260}-\\u{1f265}\\u{1f7da}\\u{20000}-\\u{3fffd}';
+// Matches any emphasis/strikethrough delimiter touching a CJK character (with optional variation
+// selector before a delimiter), covering outer boundaries and inner nested CJK delimiters alike.
+const CJK_DELIM = new RegExp(
+  `[${CJK}](?:[\\ufe00-\\ufe0f]|[\\u{e0100}-\\u{e01ef}])?[*_~]|[*_~][${CJK}]`,
+  'u',
+);
 
-/** Whether a CJK character sits next to one of the token's delimiter runs. */
+/** Whether a CJK character sits next to any unmasked delimiter run involved in the token. */
 function touchesCjk(raw: string, src: string, maskedSrc: string, prevChar: string): boolean {
-  const openMatch = /^[*_~]+/.exec(raw);
-  const closeMatch = /[*_~]+$/.exec(raw);
-  const open = openMatch ? openMatch[0].length : 0;
-  const close = closeMatch ? closeMatch[0].length : 0;
-  // marked passes `prevChar` as one UTF-16 unit; look at the text before `src` instead, so a
-  // surrogate pair or a variation selector is read as a whole.
   const start = maskedSrc.length - src.length;
-  return (
-    CJK_END.test(start > 0 ? maskedSrc.slice(Math.max(0, start - 4), start) : prevChar) ||
-    CJK_START.test(raw.slice(open, open + 2)) ||
-    CJK_END.test(raw.slice(Math.max(open, raw.length - close - 4), raw.length - close)) ||
-    CJK_START.test(src.slice(raw.length, raw.length + 2))
+  const before = (start > 0 ? maskedSrc.slice(Math.max(0, start - 4), start) : prevChar).replace(
+    /[*_~]/g,
+    ' ',
   );
+  const maskedRaw = start >= 0 ? maskedSrc.slice(start, start + raw.length) : raw;
+  const after = src.slice(raw.length, raw.length + 2).replace(/[*_~]/g, ' ');
+  return CJK_DELIM.test(before + maskedRaw + after);
 }
 
 /**

@@ -45,6 +45,7 @@ describe('cjkFriendly', () => {
     ['中文*斜体，*后文', ['em:斜体，']],
     ['~~删除。~~后文', ['del:删除。']],
     ['**重点：**请注意**另一处。**结束', ['strong:重点：', 'strong:另一处。']],
+    ['**“请*注意!*然后继续”**', ['strong:“请*注意!*然后继续”', 'em:注意!']],
   ])('closes emphasis next to CJK text: %s', (md, expected) => {
     expect(emphasisOf(md)).toEqual(expected);
     expect(emphasisOf(md, { cjkFriendly: false })).not.toEqual(expected);
@@ -78,10 +79,14 @@ describe('cjkFriendly', () => {
       'café**(x)**',
       '😀**(code)**',
       '~*~\u2FE0',
+      '~*~\u2E9A',
       '~*~\uFE20',
       '~*~\uFE2E',
       '\uFE2E~*~',
+      '~*~𝍸',
+      '𝍸~*~a',
       'Привет**(code)**',
+      '~`中文*~`~*',
     ];
     for (const md of cases) {
       expect(new XMarkdownMini().parse(md)).toEqual(new XMarkdownMini({ cjkFriendly: false }).parse(md));
