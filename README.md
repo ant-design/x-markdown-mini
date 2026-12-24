@@ -34,13 +34,13 @@
 - 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`（微信端 LaTeX 公式除外），天然支持逐节点动画。
 - 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
 - 🚀 为速度而生 —— Markdown 直接 lex 成 token 再转成节点，没有 HTML 往返。
-- ✅ 兼容 —— 语法降到 ES2018，内置 `Array/String.prototype.at` 补丁，旧版基础库与 iOS 15.4 以下也能运行；遵循 CommonMark 与 GFM。
+- ✅ 兼容 —— 产物语法降至 ES2018，内置 `Array/String.prototype.at` 补丁兜底缺失 `.at()` 的运行环境；遵循 CommonMark 与 GFM。
 
 ## 兼容性
 
 面向两大主流小程序运行时构建与发布，通过同一条导入路径解析，运行时自动识别（`platform: 'auto'`）。平台差异（如支付宝图片自动升级 https、有序列表序号以文本渲染以保证两端起始值一致）由库在渲染层抹平，无需接入方处理。
 
-运行环境：产物语法为 ES2018；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），旧版基础库与 iOS 15.4 以下的 JS 引擎同样可用。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；列表之外的新方法不在检查范围内。
+运行环境：产物语法为 ES2018（内置流式补全使用 ES2018 正则后行断言，需引擎支持，如 Android V8 或 iOS 16.4+）；`marked` 用到的 `Array.prototype.at` / `String.prototype.at` 由包内补丁兜底（仅在缺失时注入），覆盖尚未提供 `.at()` 的 ES2018 运行环境。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；列表之外的新方法不在检查范围内。
 
 完整能力矩阵与降级规则详见 [能力矩阵](https://x-markdown-mini.ant.design/docs/platforms)。
 

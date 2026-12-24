@@ -34,13 +34,13 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 - 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
 - 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
 - 🚀 Born for speed — Markdown is lexed straight to tokens and then to nodes, no HTML round-trip.
-- ✅ Compatible — ES2018 syntax with a built-in `Array/String.prototype.at` shim, so it runs on older base libraries and iOS below 15.4; CommonMark & GFM.
+- ✅ Compatible — ES2018 output syntax with a built-in `Array/String.prototype.at` shim for runtimes missing `.at()`; CommonMark & GFM.
 
 ## Compatibility
 
 Built and shipped for the two major mini-program runtimes, resolved through a single import path with automatic runtime detection (`platform: 'auto'`). Platform differences (e.g. Alipay auto-upgrades images to https, ordered-list markers render as text so numbering starts identically on both) are smoothed over by the library at render time — nothing for consumers to handle.
 
-Runtime: output syntax is ES2018; `Array.prototype.at` / `String.prototype.at`, which `marked` relies on, are shimmed inside the package (only when missing), so older base libraries and JS engines on iOS below 15.4 work too. CI checks that the bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that list are not checked.
+Runtime: output syntax targets ES2018 (bundled streaming fixup uses ES2018 regex lookbehind, which requires engine support such as Android V8 or iOS 16.4+); `Array.prototype.at` / `String.prototype.at`, which `marked` relies on, are shimmed inside the package (only when missing) to cover ES2018 runtimes without `.at()`. CI checks that the bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that list are not checked.
 
 See the [capability matrix](https://x-markdown-mini.ant.design/docs/platforms-en) for the full matrix and fallback rules.
 
