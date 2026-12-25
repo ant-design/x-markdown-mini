@@ -8,6 +8,12 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.2.3
+
+`2026-12-25`
+
+- **Fixed**: streaming typewriter mode could split surrogate pairs, emoji (skin-tone modifiers, ZWJ sequences, regional-indicator flags), combining marks, and `\r\n` across network packet or `maxChunkSize` chunk boundaries, briefly rendering garbled or split characters (#42). Chunk boundaries now stay aligned to full grapheme clusters while holding unconfirmed trailing continuations and flushing complete CJK sentence terminators and newlines immediately; active playback queues also continue smoothly across upstream appends without cancelling and re-segmenting, with callback error recovery and re-entrant `reset()` isolation.
+
 ## 1.2.2
 
 `2026-12-24`
