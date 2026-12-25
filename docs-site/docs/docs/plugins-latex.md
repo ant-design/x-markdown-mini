@@ -11,13 +11,25 @@ group:
 
 # 公式
 
-`Latex` 插件基于 KaTeX，把行内公式和块级公式转换成 `MiniNode[]`。插件只负责节点生成，页面样式需要额外引入（见 demo 的 style 文件）。
+`Latex` 插件基于 KaTeX，把行内公式和块级公式转换成 `MiniNode[]`。使用内置 `<Markdown>` 组件时样式已自动包含；若直接使用底层 `MiniNodeRenderer`，需在页面或组件样式中手动引入样式。
 
 ## 引入
 
 ```ts
 import { XMarkdownMini } from '@ant-design/x-markdown-mini';
 import Latex from '@ant-design/x-markdown-mini/plugins/Latex';
+```
+
+## 样式引入
+
+使用 `<Markdown>` 时无需手动引入。直接使用 `MiniNodeRenderer` 时按平台引入（微信 WXSS `@import` 仅支持指向「构建 npm」产物 `miniprogram_npm` 的相对路径，层级按当前页面位置调整）：
+
+```css
+/* 支付宝 .acss */
+@import "@ant-design/x-markdown-mini/components/Markdown/index.acss";
+
+/* 微信 .wxss（以 pages/foo/foo.wxss 为例） */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";
 ```
 
 ## 代码示例
@@ -28,7 +40,7 @@ import Latex from '@ant-design/x-markdown-mini/plugins/Latex';
 
 ## 错误处理
 
-`throwOnError: false` 时错误公式按原文输出；也可以用 `onError` 自定义错误节点：
+插件内部固定启用 KaTeX 异常捕获（传入 `katexOptions: { throwOnError: false }` 也不会按原文输出，避免流式半截公式闪烁报错）。未配置 `onError` 时解析失败的公式默认不输出节点；若需要回退为原文或自定义提示，请配置 `onError`（其返回的节点数组会直接渲染）：
 
 ```ts
 Latex({

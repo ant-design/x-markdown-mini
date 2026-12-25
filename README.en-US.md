@@ -25,21 +25,24 @@ Streaming-friendly, lightweight, cross-platform Markdown renderer for mini-progr
 
 ## ✨ Features
 
-Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled and patched for mini-program runtimes — direct-to-native rendering, no `<rich-text>` and no HTML round-trip.
+Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled and patched for mini-program runtimes — direct-to-native rendering by default, no `<rich-text>` (except LaTeX formulas on WeChat) and no HTML round-trip.
 
-- 🚀 Born for speed — a low-level compiler that lexes to tokens, no long-term caching or blocking.
-- 🤖 Streaming-friendly, purpose-built for rendering LLM Markdown as it arrives.
-- ⚖️ Lightweight — built-in `marked` lexer, ~137 KB ESM / ~33 KB gzip, ES2018 floor.
-- 📱 Cross-platform — WeChat & Alipay today, one component path, automatic runtime detection.
-- 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, per-node animation friendly.
-- 🔧 Rich plugins — on-demand LaTeX (KaTeX) and code highlighting (highlight.js), never in the core bundle.
-- 😊 Compatible — CommonMark & GFM via `marked`, plus a colocated `miniRenderer` extension surface.
+- ⚖️ Lightweight — ~33 KB gzip core (~137 KB ESM), built-in `marked` lexer, no other runtime dependency.
+- 🧩 Extensible — custom syntax (marked extensions) and rendering (`miniRenderer`) that emit mini-program nodes directly; bring your own components.
+- 📱 Consistent across platforms — WeChat & Alipay share one import path with automatic runtime detection; platform differences are smoothed over at render time.
+- 🤖 Streaming-friendly — built for rendering LLM Markdown as it arrives: committed blocks closed by blank lines are reused, only the active tail is re-rendered.
+- 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
+- 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
+- 🚀 Born for speed — Markdown is lexed straight to tokens and then to nodes, no HTML round-trip.
+- ✅ Compatible — bundle syntax capped at ES2018 with a built-in `Array/String.prototype.at` shim for engines missing `.at()`; CommonMark & GFM.
 
 ## Compatibility
 
 Built and shipped for the two major mini-program runtimes, resolved through a single import path with automatic runtime detection (`platform: 'auto'`). Platform differences (e.g. Alipay auto-upgrades images to https, ordered-list markers render as text so numbering starts identically on both) are smoothed over by the library at render time — nothing for consumers to handle.
 
-See [docs/platforms.md](./docs/platforms.md) for the full capability matrix and fallback rules.
+Runtime: bundle syntax is capped at ES2018, and `Array.prototype.at` / `String.prototype.at` (used by `marked`) are shimmed inside the package when missing; the host JS engine still needs built-in features relied on by bundled dependencies (such as ES2018 regex lookbehind and ES2019 `String.prototype.trimEnd`, e.g. Android V8 or iOS 16.4+). CI checks that bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that scan list (such as `trimEnd`) are not checked.
+
+See the [capability matrix](https://x-markdown-mini.ant.design/docs/platforms-en) for the full matrix and fallback rules.
 
 ## Supported Markdown Specs
 
@@ -143,7 +146,7 @@ renderNodes({
 });
 ```
 
-Blocks closed by a blank line are cached and never re-parsed; only the unstable tail re-lexes. When `chunkDelay` and `charDelay` are both `0`, `setTimeout` is skipped and `onPatch` fires synchronously. See [docs/streaming.md](./docs/streaming.md).
+Blocks closed by a blank line are cached and never re-parsed; only the unstable tail re-lexes. When `chunkDelay` and `charDelay` are both `0`, `setTimeout` is skipped and `onPatch` fires synchronously. See [docs](https://x-markdown-mini.ant.design/docs/streaming-en).
 
 ## Plugins: LaTeX & code highlighting
 
@@ -160,14 +163,15 @@ const md = new XMarkdownMini({ extensions: [Latex(), CodeHighlight()] });
 - **Latex** — [KaTeX](https://katex.org/)-based, inline `$x^2$` and block `$$…$$`.
 - **CodeHighlight** — [highlight.js](https://highlightjs.org/)-based, 18 common languages by default.
 
-When using `<Markdown>` styles are bundled automatically. See [docs/extensions.md](./docs/extensions.md) for manual `@import` paths and options.
+When using `<Markdown>` styles are bundled automatically. For manual `@import` with the low-level `MiniNodeRenderer`, note that WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm (e.g. `@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";`, see [`examples/wechat/pages/js/js.wxss`](https://github.com/ant-design/x-markdown-mini/blob/main/examples/wechat/pages/js/js.wxss)); see the [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) and [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) docs for plugin options.
 
 ## Documentation
 
-- [Architecture](./docs/architecture.md) — the four-step pipeline, directory layout, why marked is bundled.
-- [Streaming](./docs/streaming.md) — incremental parsing, typewriter mode, animation hooks.
-- [Platforms](./docs/platforms.md) — capability matrix, fallback rules, custom platforms.
-- [Extensions](./docs/extensions.md) — marked extensions, `miniRenderer`, Latex, CodeHighlight.
+- [Architecture](https://x-markdown-mini.ant.design/docs/introduce-en) — the four-step pipeline, directory layout, why marked is bundled.
+- [Streaming](https://x-markdown-mini.ant.design/docs/streaming-en) — incremental parsing, typewriter mode, animation hooks.
+- [Platforms](https://x-markdown-mini.ant.design/docs/platforms-en) — capability matrix, fallback rules, custom platforms.
+- [Extensions](https://x-markdown-mini.ant.design/docs/plugins-custom-en) — marked extensions, `miniRenderer`.
+- [Latex](https://x-markdown-mini.ant.design/docs/plugins-latex-en) / [CodeHighlight](https://x-markdown-mini.ant.design/docs/plugins-code-highlight-en) — plugin options and style imports.
 
 ## Web / H5
 

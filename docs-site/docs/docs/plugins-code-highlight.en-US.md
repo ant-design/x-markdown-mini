@@ -20,6 +20,18 @@ import { XMarkdownMini } from '@ant-design/x-markdown-mini';
 import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
 ```
 
+## Style import
+
+Bundled automatically with `<Markdown>`. When using `MiniNodeRenderer` directly, import per platform (WeChat WXSS `@import` only resolves relative paths into `miniprogram_npm` after building npm; adjust `../` depth for your page location):
+
+```css
+/* Alipay .acss */
+@import "@ant-design/x-markdown-mini/components/Markdown/index.acss";
+
+/* WeChat .wxss (e.g. from pages/foo/foo.wxss) */
+@import "../../miniprogram_npm/@ant-design/x-markdown-mini/components/Markdown/index.wxss";
+```
+
 ## Code sample
 
 <code src="../../src/demos/plugins/CodeHighlightDemo.tsx"></code>
