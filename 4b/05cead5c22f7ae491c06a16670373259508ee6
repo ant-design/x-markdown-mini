@@ -1,0 +1,25 @@
+README.en-US.md
+  s_cda31d67de639f::t_8f116068a2976a 28,33
+README.md
+  s_cda31d67de639f::t_ef85d5634684ae 28,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "4b05cead5c22f7ae491c06a16670373259508ee6",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8f116068a2976a": 9,
+    "t_ef85d5634684ae": 9
+  }
+}

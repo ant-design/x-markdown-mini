@@ -1,0 +1,22 @@
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_25892f3680f036 72-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "c602f639699d7f0720b5bbb58bc93c91bf2447d2",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_25892f3680f036": 9
+  }
+}

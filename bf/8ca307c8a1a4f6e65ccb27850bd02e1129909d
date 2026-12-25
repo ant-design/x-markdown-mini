@@ -1,0 +1,34 @@
+src/streaming/StreamingProcessor.ts
+  s_cda31d67de639f::t_9df8f3d9035289 3-4,50,55-56,60-71,79-87,89-97,173,176-180,217,226-230,256,259,287,300-340,346-363,365,368,370-372,374,376-377,391,404,413,420-422,425-426,429,431
+  s_cda31d67de639f::t_c7fda9fc0aa736 78,174,218,248,261,263-265,414-415,418-419,424,430,440-447,548,551
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_09366cf6a5f289 75-81,83
+src/__tests__/streamingProcessor.test.ts
+  s_cda31d67de639f::t_4cc3285840c97f 935-1004,1053
+  s_cda31d67de639f::t_6198da880acec0 1005-1024,1026-1052
+  s_cda31d67de639f::t_96e88004cb9de5 1025
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "bf8ca307c8a1a4f6e65ccb27850bd02e1129909d",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_09366cf6a5f289": 21,
+    "t_4cc3285840c97f": 21,
+    "t_6198da880acec0": 21,
+    "t_96e88004cb9de5": 21,
+    "t_9df8f3d9035289": 21,
+    "t_c7fda9fc0aa736": 21
+  }
+}

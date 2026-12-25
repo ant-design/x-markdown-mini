@@ -1,0 +1,31 @@
+src/__tests__/streamingProcessor.test.ts
+  s_cda31d67de639f::t_1ec9b0f77027ce 771-814
+  s_cda31d67de639f::t_6e87767cd658f1 710-770
+src/streaming/StreamingProcessor.ts
+  s_cda31d67de639f::t_8ee1d9f2b6be9e 182,189,233-235,239,242-243,251-252,254,257,283
+  s_cda31d67de639f::t_1b61e203e02198 122,163,181,191-193,200,227-229,232,236-238,240-241,245,247-248,250,253,256,258,266-275,282,284,308
+  s_cda31d67de639f::t_c2d6f32aa24352 199,224,281,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1ca18f609e4f44c8b531bb52cde28ea592746a65",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_1b61e203e02198": 21,
+    "t_1ec9b0f77027ce": 21,
+    "t_6e87767cd658f1": 21,
+    "t_8ee1d9f2b6be9e": 21,
+    "t_c2d6f32aa24352": 21
+  }
+}

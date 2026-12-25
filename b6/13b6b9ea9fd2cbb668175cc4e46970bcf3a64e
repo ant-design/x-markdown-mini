@@ -1,0 +1,37 @@
+docs-site/docs/docs/plugins-code-highlight.en-US.md
+  s_cda31d67de639f::t_fb0ed72486f35b 23-34
+docs-site/docs/docs/quickstart.en-US.md
+  s_cda31d67de639f::t_61be4e717738ef 137-139
+docs-site/docs/docs/quickstart.md
+  s_cda31d67de639f::t_fd2587f7f4ee03 137-139
+docs-site/docs/docs/plugins-latex.en-US.md
+  s_cda31d67de639f::t_2a2d731c19b7e8 14,23-34,43
+docs-site/docs/docs/plugins-code-highlight.md
+  s_cda31d67de639f::t_e4fcc276d8f5a1 23-34
+docs-site/docs/docs/plugins-latex.md
+  s_cda31d67de639f::t_abb7f2f6f2e95f 14,23-34,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "b613b6b9ea9fd2cbb668175cc4e46970bcf3a64e",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2a2d731c19b7e8": 9,
+    "t_61be4e717738ef": 9,
+    "t_abb7f2f6f2e95f": 9,
+    "t_e4fcc276d8f5a1": 9,
+    "t_fb0ed72486f35b": 9,
+    "t_fd2587f7f4ee03": 9
+  }
+}

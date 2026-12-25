@@ -1,0 +1,30 @@
+src/extensions/cjkFriendly.ts
+  s_cda31d67de639f::t_313515caf72ee1 11-17,22-24,27-28
+  s_cda31d67de639f::t_95a37262157fb7 8-9,19,26
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_449b886f7fa76f 72-77,79
+src/__tests__/cjkFriendly.test.ts
+  s_cda31d67de639f::t_0940095ad311ce 48,82,86-87,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "db269fd42c8c5fae6d4e21ec82cf012c77d368b5",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0940095ad311ce": 9,
+    "t_313515caf72ee1": 9,
+    "t_449b886f7fa76f": 9,
+    "t_95a37262157fb7": 9
+  }
+}

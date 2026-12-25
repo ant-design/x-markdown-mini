@@ -1,0 +1,29 @@
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_22392a7d6e6a88 74-80,82
+src/streaming/StreamingProcessor.ts
+  s_cda31d67de639f::t_3e86d4366b5aef 48-86,146,188,206,244-245,247-254,259,262-271,273,288,303,307,311-312
+src/__tests__/streamingProcessor.test.ts
+  s_cda31d67de639f::t_3f5d16f0910f61 815-879
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "058f1d47074e555af97888fd0125099e8a184405",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_22392a7d6e6a88": 21,
+    "t_3e86d4366b5aef": 21,
+    "t_3f5d16f0910f61": 21,
+    "t_dba45d402e87ce": 21
+  }
+}

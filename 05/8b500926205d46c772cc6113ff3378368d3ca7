@@ -1,0 +1,47 @@
+package.json
+  s_cda31d67de639f::t_7d8568c0d0c35d 3
+docs-site/public/site.js
+  s_cda31d67de639f::t_df21db2138c7c2 896
+changelog/CHANGELOG.zh-CN.md
+  s_cda31d67de639f::t_d449e6839f739d 11-16
+examples/wechat/package.json
+  s_cda31d67de639f::t_46eb4cce209ebd 10
+examples/alipay/package.json
+  s_cda31d67de639f::t_28c834300b1c67 6
+changelog/CHANGELOG.en-US.md
+  s_cda31d67de639f::t_4d66e9f7155fcf 11-16
+package-lock.json
+  s_c3bd72ffc6efef::t_5bb4d0804ab934 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "058b500926205d46c772cc6113ff3378368d3ca7",
+  "prompts": {},
+  "sessions": {
+    "s_c3bd72ffc6efef": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "afdb5e65-19a2-4ba5-b161-d330a817ae61",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    },
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_28c834300b1c67": 24,
+    "t_46eb4cce209ebd": 24,
+    "t_4d66e9f7155fcf": 24,
+    "t_7d8568c0d0c35d": 24,
+    "t_d449e6839f739d": 24,
+    "t_df21db2138c7c2": 24
+  }
+}

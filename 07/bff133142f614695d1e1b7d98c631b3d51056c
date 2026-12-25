@@ -1,0 +1,38 @@
+src/streaming/StreamingProcessor.ts
+  s_cda31d67de639f::t_751967435f458e 48-49,52-57,64-70,72-76,81-82,86-88,151-152,195-196,224-225,257,260-263,265,269-277,279-293,295-302,312-315,319,326-327
+  s_cda31d67de639f::t_d79cb1c209b3ca 19,71
+  s_cda31d67de639f::t_3e86d4366b5aef 50-51,80,83-85,89-92,150,194,214,254-255,258-259,294,336,340,344-345
+src/__tests__/streamingProcessor.test.ts
+  s_cda31d67de639f::t_3f5d16f0910f61 815-879
+  s_cda31d67de639f::t_09bcab4e5e9fe0 880-895,899-934
+  s_cda31d67de639f::t_67f4747269349a 896-898
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_0c576e63b253fc 75-79,81
+  s_cda31d67de639f::t_22392a7d6e6a88 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "07bff133142f614695d1e1b7d98c631b3d51056c",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_09bcab4e5e9fe0": 21,
+    "t_0c576e63b253fc": 21,
+    "t_22392a7d6e6a88": 21,
+    "t_3e86d4366b5aef": 21,
+    "t_3f5d16f0910f61": 21,
+    "t_67f4747269349a": 21,
+    "t_751967435f458e": 21,
+    "t_d79cb1c209b3ca": 21
+  }
+}

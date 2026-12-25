@@ -1,0 +1,23 @@
+scripts/check-bundle.mjs
+  s_cda31d67de639f::t_2a405b8c9debc3 74-81,83
+src/__tests__/streamingProcessor.test.ts
+  s_cda31d67de639f::t_87a9a210982483 710-1053
+src/streaming/StreamingProcessor.ts
+  s_cda31d67de639f::t_a7162c2df62afa 3-4,21,50-72,78-98,102-114,171-180,217-218,223-230,248-249,256,258-263,271-272,287,291-292,294-340,342-385,387-392,394-398,400-404,412-434,441-451,473,548,551
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "f4d02464fa38d8541043bd4bee57b3f292b563bc",
+  "prompts": {},
+  "sessions": {
+    "s_cda31d67de639f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "adae5ac0-608c-42c0-93be-45074785619d",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "Div627 <yangchen.cycn@gmail.com>"
+    }
+  }
+}
