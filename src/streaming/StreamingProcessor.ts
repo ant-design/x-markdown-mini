@@ -746,7 +746,8 @@ export class StreamingProcessor<T = unknown> {
             fenceLen = 0;
           }
         }
-        const isBlank = line.trim() === '';
+        // A partial whitespace-only line can become indentation in the next update.
+        const isBlank = (i < text.length || i === lineStart) && line.trim() === '';
         if (!inFence && isBlank && prevBlank) {
           lastSafe = i === text.length ? i : i + 1;
           lastSafeInFence = inFence;
