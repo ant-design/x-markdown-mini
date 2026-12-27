@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Lexer } from 'marked';
+import { tokensToAlipay } from '../platforms/alipay/tokensToAlipay.js';
+import { tokensToWechat } from '../platforms/wechat/tokensToWechat.js';
 import {
   renderTokensToMiniNodes,
   copyButton,
@@ -23,6 +25,21 @@ function find(nodes: MiniNode[], name: string): MiniNode | undefined {
 }
 
 describe('renderTokensToMiniNodes', () => {
+  it.each([
+    { name: 'Alipay', render: tokensToAlipay },
+    { name: 'WeChat', render: tokensToWechat },
+  ])('preserves tight and loose task markers in $name', ({ render }) => {
+    for (const gap of ['\n', '\n\n']) {
+      const nodes = render(['3. [x] **done**', '4. [ ] todo', '5. plain'].join(gap));
+      const items = nodes[0].children!;
+      const values = items.map((item) =>
+        flatten([item]).filter((node) => node.name === 'text').map((node) => node.attrs?.value),
+      );
+      expect(values).toEqual([['3.', '[x] ', 'done'], ['4.', '[ ] ', 'todo'], ['5.', 'plain']]);
+      expect(find(nodes, 'strong')).toBeDefined();
+    }
+  });
+
   it('keeps markdown semantics in the shared layer and delegates platform differences to the adapter', () => {
     const adapter: MiniNodePlatformAdapter = {
       linkAttrs: (href) => ({ 'data-url': href, role: 'link' }),

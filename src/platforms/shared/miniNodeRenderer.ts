@@ -326,6 +326,10 @@ function listItemTok(
       if (b.type === 'paragraph') {
         const p = b as Tokens.Paragraph;
         content.push(...inlineTokens(p.tokens ?? [], adapter, enc, ctx));
+      } else if (b.type === 'checkbox') {
+        // Marked puts the checkbox directly on tight items and inside a
+        // paragraph on loose items. Use the same inline path for both.
+        inlineTok(b, adapter, enc, content, ctx);
       } else if (b.type === 'text') {
         const t = b as Tokens.Text;
         const inline = t.tokens
@@ -452,6 +456,11 @@ function inlineTok(
     default: {
       const custom = renderCustomToken(tok, ctx);
       if (custom.length) out.push(...custom);
+      else if (tok.type === 'checkbox') {
+        const value = (tok as Tokens.Checkbox).checked ? '[x] ' : '[ ] ';
+        const node = inlineNode(adapter, { name: 'text', attrs: { value } }, tok);
+        if (node) out.push(node);
+      }
       return;
     }
   }

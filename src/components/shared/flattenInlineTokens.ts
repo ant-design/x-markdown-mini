@@ -122,6 +122,11 @@ function walk(
           enc,
         );
         break;
+      case 'checkbox': {
+        const value = (t as Tokens.Checkbox).checked ? '[x] ' : '[ ] ';
+        out.push({ kind: 'text', value, classes: classChain });
+        break;
+      }
       case 'codespan': {
         const node = t as Tokens.Codespan;
         const v = enc(node.text ?? '');

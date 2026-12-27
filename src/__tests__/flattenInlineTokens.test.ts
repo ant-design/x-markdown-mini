@@ -10,6 +10,14 @@ function inline(md: string): Token[] {
 }
 
 describe('flattenInlineTokens', () => {
+  it('keeps task status when flattening list item tokens', () => {
+    const list = Lexer.lex('- [x] done\n- [ ] todo')[0] as Tokens.List;
+    const labels = list.items.map((item) =>
+      flattenInlineTokens(item.tokens, { escapeText: false }).map((run) => run.value).join(''),
+    );
+    expect(labels).toEqual(['[x] done', '[ ] todo']);
+  });
+
   it('flattens plain text into a single text run', () => {
     const runs = flattenInlineTokens(inline('plain text'), { escapeText: false });
     expect(runs).toEqual([{ kind: 'text', value: 'plain text', classes: '' }]);
