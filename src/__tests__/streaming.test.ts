@@ -59,6 +59,18 @@ describe('StreamingProcessor (zero-delay synchronous mode)', () => {
     expect(stripAttrs(last)).toEqual(stripAttrs(oneshot));
   });
 
+  it.each(['\n', '\r\n'])('preserves indentation split before a code block (%j)', (eol) => {
+    const { proc, patches, push } = collect();
+    const prefix = 'Intro' + eol + eol;
+    const md = prefix + '    first' + eol + '    second';
+    push(proc, prefix + '    ', true);
+    push(proc, md, false);
+
+    const last = patches[patches.length - 1];
+    expect(last.map((node) => node.name)).toEqual(['p', 'pre']);
+    expect(stripAttrs(last)).toEqual(stripAttrs(tokensToWechat(md)));
+  });
+
   it('committed prefix nodes do not change between chunks', () => {
     // After two consecutive blank lines outside a fence, prior blocks should be stable.
     const { proc, patches, push } = collect();
