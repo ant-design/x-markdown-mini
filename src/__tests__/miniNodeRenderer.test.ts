@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Lexer } from 'marked';
+import { flattenInlineNodes } from '../components/shared/flattenInline.js';
 import { tokensToAlipay } from '../platforms/alipay/tokensToAlipay.js';
 import { tokensToWechat } from '../platforms/wechat/tokensToWechat.js';
 import {
@@ -28,16 +29,116 @@ describe('renderTokensToMiniNodes', () => {
   it.each([
     { name: 'Alipay', render: tokensToAlipay },
     { name: 'WeChat', render: tokensToWechat },
-  ])('preserves tight and loose task markers in $name', ({ render }) => {
+  ])('replaces unordered bullets with styled task checkboxes in $name (tight and loose)', ({ render }) => {
+    for (const gap of ['\n', '\n\n']) {
+      const nodes = render(['- [x] **done**', '- [ ] todo', '- plain'].join(gap));
+      const items = nodes[0].children!;
+
+      // Unordered task items replace "•" with the visual checkbox marker instead of
+      // rendering both "•" and raw "[x]" text.
+      expect(items[0].children![0]).toEqual({
+        name: 'text',
+        attrs: {
+          class: 'md-list-marker md-task-marker md-task-checkbox md-task-checkbox--checked',
+          value: '✓',
+        },
+      });
+      expect(items[1].children![0]).toEqual({
+        name: 'text',
+        attrs: {
+          class: 'md-list-marker md-task-marker md-task-checkbox',
+          value: '\u00a0',
+        },
+      });
+      expect(items[2].children![0]).toEqual({
+        name: 'text',
+        attrs: {
+          class: 'md-list-marker',
+          value: '•',
+        },
+      });
+
+      const contentValues = items.map((item) =>
+        flatten([item.children![1]])
+          .filter((node) => node.name === 'text')
+          .map((node) => node.attrs?.value),
+      );
+      expect(contentValues).toEqual([['done'], ['todo'], ['plain']]);
+      expect(find(nodes, 'strong')).toBeDefined();
+
+      // Verify unchecked (\u00a0) and checked (✓) task markers both survive flattenInlineNodes
+      const flat = flattenInlineNodes(nodes);
+      const flatItems = flat[0].children!;
+      expect(flatItems[0].children![0].attrs?.class).toContain('md-task-checkbox--checked');
+      expect(flatItems[1].children![0].attrs?.class).toContain('md-task-checkbox');
+      expect(flatItems[1].children![0].attrs?.class).not.toContain('md-task-checkbox--checked');
+    }
+  });
+
+  it.each([
+    { name: 'Alipay', render: tokensToAlipay },
+    { name: 'WeChat', render: tokensToWechat },
+  ])('preserves ordered numbers and renders inline styled task checkboxes in $name', ({ render }) => {
     for (const gap of ['\n', '\n\n']) {
       const nodes = render(['3. [x] **done**', '4. [ ] todo', '5. plain'].join(gap));
       const items = nodes[0].children!;
-      const values = items.map((item) =>
-        flatten([item]).filter((node) => node.name === 'text').map((node) => node.attrs?.value),
-      );
-      expect(values).toEqual([['3.', '[x] ', 'done'], ['4.', '[ ] ', 'todo'], ['5.', 'plain']]);
+      expect(items.map((item) => item.children![0].attrs)).toEqual([
+        { class: 'md-list-marker', value: '3.' },
+        { class: 'md-list-marker', value: '4.' },
+        { class: 'md-list-marker', value: '5.' },
+      ]);
+      const contentFirstLeaf = items.map((item) => item.children![1].children![0].attrs);
+      expect(contentFirstLeaf).toEqual([
+        { class: 'md-task-checkbox md-task-checkbox--checked', value: '✓' },
+        { class: 'md-task-checkbox', value: '\u00a0' },
+        { value: 'plain' },
+      ]);
       expect(find(nodes, 'strong')).toBeDefined();
     }
+  });
+
+  it('handles nested and multi-paragraph task lists and respects custom checkbox extensions', () => {
+    const nested = tokensToWechat('- [x] parent\n  - [ ] child\n  1. [x] ordered child');
+    const parentItem = nested[0].children![0];
+    expect(parentItem.children![0].attrs?.class).toContain('md-task-checkbox--checked');
+    const childUl = parentItem.children![1].children!.find((n) => n.name === 'ul')!;
+    expect(childUl.children![0].children![0].attrs?.class).toBe(
+      'md-list-marker md-task-marker md-task-checkbox',
+    );
+    const childOl = parentItem.children![1].children!.find((n) => n.name === 'ol')!;
+    expect(childOl.children![0].children![0].attrs).toEqual({
+      class: 'md-list-marker',
+      value: '1.',
+    });
+    expect(childOl.children![0].children![1].children![0].attrs?.class).toBe(
+      'md-task-checkbox md-task-checkbox--checked',
+    );
+
+    const multiPara = tokensToAlipay('- [x] first\n\n  second');
+    const mpItem = multiPara[0].children![0];
+    expect(mpItem.children![0].attrs?.class).toContain('md-task-checkbox--checked');
+    expect(
+      flatten([mpItem.children![1]])
+        .filter((n) => n.name === 'text')
+        .map((n) => n.attrs?.value),
+    ).toEqual(['first', 'second']);
+
+    const custom = tokensToWechat('- [x] custom', {
+      extensions: [
+        {
+          extensions: [
+            {
+              name: 'checkbox',
+              miniRenderer: (tok) => ({
+                name: 'text',
+                attrs: { class: 'custom-box', value: (tok as any).checked ? 'YES' : 'NO' },
+              }),
+            },
+          ],
+        },
+      ],
+    });
+    expect(flatten(custom).find((n) => n.attrs?.class === 'custom-box')?.attrs?.value).toBe('YES');
   });
 
   it('keeps markdown semantics in the shared layer and delegates platform differences to the adapter', () => {

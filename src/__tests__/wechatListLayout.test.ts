@@ -29,6 +29,13 @@ describe('WeChat list layout', () => {
     expect(
       wxsModule.exports!.isListItem({ name: 'view', attrs: { class: 'md-paragraph' } }),
     ).toBe(false);
+    expect(
+      wxsModule.exports!.isMarker({ name: 'text', attrs: { class: 'md-task-checkbox' } }),
+    ).toBe(true);
+    expect(
+      wxsModule.exports!.isMarker({ name: 'text', attrs: { class: 'md-strong' } }),
+    ).toBe(false);
+    expect(wxml).toContain('!u.isMarker(node)');
 
     // wxml 有专门的 list-item 分支
     const listItemIndex = wxml.indexOf('u.isListItem(node)');

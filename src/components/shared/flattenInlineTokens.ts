@@ -122,9 +122,19 @@ function walk(
           enc,
         );
         break;
+      case 'paragraph':
+        walk((t.tokens as Token[]) ?? [], classChain, out, enc);
+        break;
       case 'checkbox': {
-        const value = (t as Tokens.Checkbox).checked ? '[x] ' : '[ ] ';
-        out.push({ kind: 'text', value, classes: classChain });
+        const checked = !!(t as Tokens.Checkbox).checked;
+        out.push({
+          kind: 'text',
+          value: checked ? '✓' : '\u00a0',
+          classes: mergeClass(
+            classChain,
+            checked ? 'md-task-checkbox md-task-checkbox--checked' : 'md-task-checkbox',
+          ),
+        });
         break;
       }
       case 'codespan': {

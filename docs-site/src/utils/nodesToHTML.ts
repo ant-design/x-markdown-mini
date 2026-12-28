@@ -71,8 +71,12 @@ export function nodesToHTML(nodes: MiniNode[]): string {
     // are raw and _do_ need escaping for safe HTML insertion.
     if (tag === 'text') {
       const value = attrs?.value != null ? String(attrs.value) : '';
-      if (/<|>|"|'/.test(value)) return escapeHtml(value);
-      return value;
+      const safe = /<|>|"|'/.test(value) ? escapeHtml(value) : value;
+      const cls = attrs?.class ? String(attrs.class) : '';
+      if (cls.includes('md-task-checkbox')) {
+        return `<span class="${escapeHtml(cls)}">${safe}</span>`;
+      }
+      return safe;
     }
 
     if (tag === 'pre') {

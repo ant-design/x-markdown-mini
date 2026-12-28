@@ -64,6 +64,35 @@
   flex: 1;
   min-width: 0;
 }
+/* 任务列表复选框：单类选择器，兼容支付宝真机跨自定义组件边界；
+   未勾选态使用不换行空格 + transparent，与勾选态 '✓' 保持一致的行内基线。 */
+.md-task-checkbox {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 28rpx;
+  height: 28rpx;
+  padding: 0;
+  margin-right: 10rpx;
+  border: 2rpx solid #bfbfbf;
+  border-radius: 6rpx;
+  background: #ffffff;
+  color: transparent;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 24rpx;
+  text-align: center;
+  vertical-align: -3rpx;
+}
+.md-task-checkbox--checked {
+  border-color: #1677ff;
+  background: #1677ff;
+  color: #ffffff;
+}
+.md-task-marker {
+  flex: 0 0 28rpx;
+  margin-top: 9rpx;
+  margin-right: 10rpx;
+}
 
 /* 分隔线 */
 .md-hr {

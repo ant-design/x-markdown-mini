@@ -10,12 +10,21 @@ function inline(md: string): Token[] {
 }
 
 describe('flattenInlineTokens', () => {
-  it('keeps task status when flattening list item tokens', () => {
-    const list = Lexer.lex('- [x] done\n- [ ] todo')[0] as Tokens.List;
-    const labels = list.items.map((item) =>
-      flattenInlineTokens(item.tokens, { escapeText: false }).map((run) => run.value).join(''),
-    );
-    expect(labels).toEqual(['[x] done', '[ ] todo']);
+  it('keeps styled task checkbox runs when flattening tight and loose list item tokens', () => {
+    for (const gap of ['\n', '\n\n']) {
+      const list = Lexer.lex(['- [x] **done**', '- [ ] todo'].join(gap))[0] as Tokens.List;
+      const runs = list.items.map((item) =>
+        flattenInlineTokens(item.tokens, { escapeText: false }),
+      );
+      expect(runs[0]).toEqual([
+        { kind: 'text', value: '✓', classes: 'md-task-checkbox md-task-checkbox--checked' },
+        { kind: 'text', value: 'done', classes: 'md-strong' },
+      ]);
+      expect(runs[1]).toEqual([
+        { kind: 'text', value: '\u00a0', classes: 'md-task-checkbox' },
+        { kind: 'text', value: 'todo', classes: '' },
+      ]);
+    }
   });
 
   it('flattens plain text into a single text run', () => {
