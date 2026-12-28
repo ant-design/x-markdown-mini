@@ -48,6 +48,7 @@ describe('Alipay inline links', () => {
     );
     expect(axml).toContain('u.isText(node.name) && animation && !u.isMarker(node)');
     expect(sjs).toMatch(/function isMarker\(node\)\s*\{[\s\S]*?md-list-marker/);
+    expect(sjs).toContain('md-task-checkbox');
     expect(sjs).toContain('isMarker: isMarker');
   });
 });

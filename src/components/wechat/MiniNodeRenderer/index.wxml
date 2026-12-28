@@ -25,9 +25,10 @@
     catch:tap="_tap"
   >{{u.valueOf(node)}}</text>
 
-  <!-- 微信重建节点时，以负 delay 从字符原有时间点续播，避免整段重新闪。 -->
+  <!-- 微信重建节点时，以负 delay 从字符原有时间点续播，避免整段重新闪。
+       结构性原子节点（列表 marker / 任务复选框）不做逐字嵌套拆分，避免内外双层重复绘制边框。 -->
   <text
-    wx:elif="{{u.isText(node.name) && animation && node.animationSegments}}"
+    wx:elif="{{u.isText(node.name) && animation && node.animationSegments && !u.isMarker(node)}}"
     class="{{u.classOf(node)}}"
     selectable="{{selectable}}"
   ><text

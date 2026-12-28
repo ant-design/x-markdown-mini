@@ -46,7 +46,7 @@ function isSlot(name, slotComponents) {
 // 因此即便处于流式动画态，marker 也整体渲染为单个 <text>（与微信 isListItem 分支的原子渲染一致）。
 function isMarker(node) {
   var cls = (node.attrs || {})['class'] || '';
-  return cls.indexOf('md-list-marker') > -1;
+  return cls.indexOf('md-list-marker') > -1 || cls.indexOf('md-task-checkbox') > -1;
 }
 function classOf(node) {
   var attrs = node.attrs || {};

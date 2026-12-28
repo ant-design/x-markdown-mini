@@ -296,6 +296,16 @@ function blockTok(
   }
 }
 
+const TASK_BOX = 'md-task-checkbox';
+
+function taskBoxAttrs(checked: boolean, asMarker: boolean): MiniNodeAttrs {
+  const cls = checked ? `${TASK_BOX} ${TASK_BOX}--checked` : TASK_BOX;
+  return {
+    class: asMarker ? `md-list-marker md-task-marker ${cls}` : cls,
+    value: checked ? '✓' : '\u00a0',
+  };
+}
+
 interface ListItemMeta {
   ordered: boolean;
   start: number;
@@ -313,19 +323,38 @@ function listItemTok(
 ): MiniNode {
   const blocks = item.tokens ?? [];
   const children: MiniNode[] = [];
-  const marker = adapter.listItemMarker?.(meta);
-  if (marker) {
+  const marker = adapter.listItemMarker ? adapter.listItemMarker(meta) : '';
+  const first = blocks[0] as Tokens.Paragraph | Tokens.Checkbox | undefined;
+  const lead = !item.task || !first
+    ? undefined
+    : first.type === 'checkbox'
+      ? first
+      : first.type === 'paragraph' && first.tokens && first.tokens[0] && first.tokens[0].type === 'checkbox'
+        ? first.tokens[0]
+        : undefined;
+  const canPromote = !meta.ordered && !!marker && !!lead;
+  const customLead = canPromote ? renderCustomToken(lead, ctx) : undefined;
+  const promote = canPromote && !customLead!.length;
+  if (promote) {
+    children.push({ name: 'text', attrs: taskBoxAttrs(!!(lead as Tokens.Checkbox).checked, true) });
+  } else if (marker) {
     children.push({ name: 'text', attrs: { class: 'md-list-marker', value: marker } });
   }
   const content: MiniNode[] = marker ? [] : children;
+  if (customLead && customLead.length) content.push(...customLead);
+  const pushPara = (p: Tokens.Paragraph) => {
+    const toks = p.tokens ?? [];
+    content.push(...inlineTokens(canPromote && toks[0] === lead ? toks.slice(1) : toks, adapter, enc, ctx));
+  };
   if (blocks.length === 1 && blocks[0].type === 'paragraph') {
-    const p = blocks[0] as Tokens.Paragraph;
-    content.push(...inlineTokens(p.tokens ?? [], adapter, enc, ctx));
+    pushPara(blocks[0] as Tokens.Paragraph);
   } else {
     for (const b of blocks) {
+      if (canPromote && b === lead) continue;
       if (b.type === 'paragraph') {
-        const p = b as Tokens.Paragraph;
-        content.push(...inlineTokens(p.tokens ?? [], adapter, enc, ctx));
+        pushPara(b as Tokens.Paragraph);
+      } else if (b.type === 'checkbox') {
+        inlineTok(b, adapter, enc, content, ctx);
       } else if (b.type === 'text') {
         const t = b as Tokens.Text;
         const inline = t.tokens
@@ -452,6 +481,14 @@ function inlineTok(
     default: {
       const custom = renderCustomToken(tok, ctx);
       if (custom.length) out.push(...custom);
+      else if (tok.type === 'checkbox') {
+        const node = inlineNode(
+          adapter,
+          { name: 'text', attrs: taskBoxAttrs(!!(tok as Tokens.Checkbox).checked, false) },
+          tok,
+        );
+        if (node) out.push(node);
+      }
       return;
     }
   }

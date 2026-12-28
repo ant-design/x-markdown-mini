@@ -13,6 +13,15 @@ describe('platform presentation consistency', () => {
     expect(css).toMatch(/\.md-link\s*\{[^}]*display:\s*inline;/s);
   });
 
+  it('defines single-class visual task checkbox styles across shared and Alipay stylesheets', () => {
+    const css = source('../components/shared/elements.css');
+    const acss = source('../components/alipay/MiniNodeRenderer/index.acss');
+    expect(css).toMatch(/\.md-task-checkbox\s*\{[^}]*display:\s*inline-block;/s);
+    expect(css).toMatch(/\.md-task-checkbox--checked\s*\{[^}]*background:\s*#1677ff;/s);
+    expect(css).toMatch(/\.md-task-marker\s*\{[^}]*flex:\s*0 0 28rpx;/s);
+    expect(acss).toMatch(/\.md-task-marker\s*\{[^}]*padding-top:\s*0;/s);
+  });
+
   it('centers Alipay display math in a full-width block', () => {
     const acss = source('../plugins/Latex/style.acss');
     expect(acss).toMatch(

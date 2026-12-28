@@ -27,6 +27,10 @@ function isListItem(node) {
   var cls = (node.attrs || {})['class'] || '';
   return cls.indexOf('md-list-item') > -1;
 }
+function isMarker(node) {
+  var cls = (node.attrs || {})['class'] || '';
+  return cls.indexOf('md-list-marker') > -1 || cls.indexOf('md-task-checkbox') > -1;
+}
 function toRichTextNode(node) {
   if (node.name === 'text') {
     return { type: 'text', text: (node.attrs || {}).value || '' };
@@ -113,6 +117,7 @@ module.exports = {
   detailsOpenState: detailsOpenState,
   isKatex: isKatex,
   isListItem: isListItem,
+  isMarker: isMarker,
   leftShadowClass: leftShadowClass,
   rightShadowClass: rightShadowClass,
   toRichTextNodes: toRichTextNodes,

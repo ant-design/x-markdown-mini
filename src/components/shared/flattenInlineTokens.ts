@@ -122,6 +122,21 @@ function walk(
           enc,
         );
         break;
+      case 'paragraph':
+        walk((t.tokens as Token[]) ?? [], classChain, out, enc);
+        break;
+      case 'checkbox': {
+        const checked = !!(t as Tokens.Checkbox).checked;
+        out.push({
+          kind: 'text',
+          value: checked ? '✓' : '\u00a0',
+          classes: mergeClass(
+            classChain,
+            checked ? 'md-task-checkbox md-task-checkbox--checked' : 'md-task-checkbox',
+          ),
+        });
+        break;
+      }
       case 'codespan': {
         const node = t as Tokens.Codespan;
         const v = enc(node.text ?? '');
