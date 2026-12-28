@@ -123,21 +123,26 @@ describe('renderTokensToMiniNodes', () => {
         .map((n) => n.attrs?.value),
     ).toEqual(['first', 'second']);
 
+    let customCalls = 0;
     const custom = tokensToWechat('- [x] custom', {
       extensions: [
         {
           extensions: [
             {
               name: 'checkbox',
-              miniRenderer: (tok) => ({
-                name: 'text',
-                attrs: { class: 'custom-box', value: (tok as any).checked ? 'YES' : 'NO' },
-              }),
+              miniRenderer: (tok) => {
+                customCalls += 1;
+                return {
+                  name: 'text',
+                  attrs: { class: 'custom-box', value: (tok as any).checked ? 'YES' : 'NO' },
+                };
+              },
             },
           ],
         },
       ],
     });
+    expect(customCalls).toBe(1);
     expect(flatten(custom).find((n) => n.attrs?.class === 'custom-box')?.attrs?.value).toBe('YES');
   });
 

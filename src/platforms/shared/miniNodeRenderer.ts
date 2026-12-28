@@ -332,22 +332,25 @@ function listItemTok(
       : first.type === 'paragraph' && first.tokens && first.tokens[0] && first.tokens[0].type === 'checkbox'
         ? first.tokens[0]
         : undefined;
-  const promote = !meta.ordered && !!marker && !!lead && !renderCustomToken(lead, ctx).length;
+  const canPromote = !meta.ordered && !!marker && !!lead;
+  const customLead = canPromote ? renderCustomToken(lead, ctx) : undefined;
+  const promote = canPromote && !customLead!.length;
   if (promote) {
     children.push({ name: 'text', attrs: taskBoxAttrs(!!(lead as Tokens.Checkbox).checked, true) });
   } else if (marker) {
     children.push({ name: 'text', attrs: { class: 'md-list-marker', value: marker } });
   }
   const content: MiniNode[] = marker ? [] : children;
+  if (customLead && customLead.length) content.push(...customLead);
   const pushPara = (p: Tokens.Paragraph) => {
     const toks = p.tokens ?? [];
-    content.push(...inlineTokens(promote && toks[0] === lead ? toks.slice(1) : toks, adapter, enc, ctx));
+    content.push(...inlineTokens(canPromote && toks[0] === lead ? toks.slice(1) : toks, adapter, enc, ctx));
   };
   if (blocks.length === 1 && blocks[0].type === 'paragraph') {
     pushPara(blocks[0] as Tokens.Paragraph);
   } else {
     for (const b of blocks) {
-      if (promote && b === lead) continue;
+      if (canPromote && b === lead) continue;
       if (b.type === 'paragraph') {
         pushPara(b as Tokens.Paragraph);
       } else if (b.type === 'checkbox') {

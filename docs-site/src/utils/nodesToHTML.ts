@@ -74,7 +74,8 @@ export function nodesToHTML(nodes: MiniNode[]): string {
       const safe = /<|>|"|'/.test(value) ? escapeHtml(value) : value;
       const cls = attrs?.class ? String(attrs.class) : '';
       if (cls.includes('md-task-checkbox')) {
-        return `<span class="${escapeHtml(cls)}">${safe}</span>`;
+        const label = cls.includes('md-task-checkbox--checked') ? '已完成' : '未完成';
+        return `<span class="${escapeHtml(cls)}" role="img" aria-label="${label}">${safe}</span>`;
       }
       return safe;
     }
