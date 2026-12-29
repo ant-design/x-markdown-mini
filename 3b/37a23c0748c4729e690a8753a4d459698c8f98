@@ -1,0 +1,47 @@
+docs-site/public/site.js
+  s_b96ea3db2764fe::t_1448d76702e346 896
+examples/alipay/package.json
+  s_b96ea3db2764fe::t_7a14885fafbfdb 6
+package.json
+  s_b96ea3db2764fe::t_231f4098c390bc 3
+examples/wechat/package.json
+  s_b96ea3db2764fe::t_bf9fa1dac08368 10
+changelog/CHANGELOG.en-US.md
+  s_b96ea3db2764fe::t_beebbe13faadab 11-17
+changelog/CHANGELOG.zh-CN.md
+  s_b96ea3db2764fe::t_440390f41fd040 11-17
+package-lock.json
+  s_ebed02dd16122c::t_ad3f58179f63b2 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "3b37a23c0748c4729e690a8753a4d459698c8f98",
+  "prompts": {},
+  "sessions": {
+    "s_b96ea3db2764fe": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "1a758cc1-6480-4b24-9b7a-c8a9eb8cede1",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "jinyang <jinyang.cy@antgroup.com>"
+    },
+    "s_ebed02dd16122c": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "db04a998-e5c0-4017-b503-80e759e3f7ba",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "jinyang <jinyang.cy@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1448d76702e346": 6,
+    "t_231f4098c390bc": 6,
+    "t_440390f41fd040": 6,
+    "t_7a14885fafbfdb": 6,
+    "t_beebbe13faadab": 6,
+    "t_bf9fa1dac08368": 6
+  }
+}
