@@ -8,6 +8,13 @@ User-facing API, build-output, and behavior changes are tracked here. Migration 
 
 > The site's `/changelog` timeline is generated from this file (`docs-site/scripts/build-changelog.mjs` parses the `## version` / `` `date` `` / `- **type**: …` structure). Add a new block at the top when releasing; `npm run changelog` helps assemble entries from merged PRs. Types are **Breaking** / **Added** / **Fixed** / **Improved**.
 
+## 1.2.4
+
+`2026-12-29`
+
+- **Fixed**: task list items (`- [x]` / `- [ ]` and ordered task lists) lost their checkbox state when rendered on WeChat and Alipay mini-programs (#46). Unordered task items now render a visual checkbox aligned with the bullet column (replacing the bullet dot), ordered task items keep their ordinal marker followed by an inline visual checkbox, custom `checkbox` extension overrides are invoked once without duplication, and streaming animations keep checkboxes atomic without splitting.
+- **Fixed**: streaming updates could strip leading indentation on fenced code block lines across chunk boundaries (#45). Code lines now preserve leading spaces consistently between incremental updates.
+
 ## 1.2.3
 
 `2026-12-25`
