@@ -208,6 +208,61 @@ describe('render (one-shot)', () => {
   });
 });
 
+describe.each(['renderTokens', 'renderNodes'] as const)('%s stream lifecycle', (method) => {
+  it('stops pending typewriter patches when a one-shot render replaces the stream', () => {
+    vi.useFakeTimers();
+    try {
+      const md = new XMarkdownMini();
+      const oldPatch = vi.fn();
+      const oldComplete = vi.fn();
+      md[method]({
+        content: 'pending',
+        streaming: { hasNextChunk: false, semantic: { charDelay: 25 } },
+        onPatch: oldPatch,
+        onRenderComplete: oldComplete,
+      });
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      oldPatch.mockClear();
+      const replacement = vi.fn();
+      md[method]({ content: 'final answer', onPatch: replacement });
+      vi.runAllTimers();
+      expect(replacement).toHaveBeenCalledTimes(1);
+      expect(oldPatch).not.toHaveBeenCalled();
+      expect(oldComplete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('allows a completion callback to start the next stream', () => {
+    const md = new XMarkdownMini();
+    const nextPatch = vi.fn();
+    const nextComplete = vi.fn();
+    md[method]({
+      content: 'first',
+      streaming: { hasNextChunk: false },
+      onRenderComplete: () => {
+        md[method]({
+          content: 'second',
+          streaming: true,
+          onPatch: nextPatch,
+          onRenderComplete: nextComplete,
+        });
+      },
+    });
+    md[method]({ content: 'second answer', streaming: { hasNextChunk: false } });
+    expect(nextPatch).toHaveBeenCalledTimes(2);
+    expect(nextComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('honors reset from the start callback', () => {
+    const md = new XMarkdownMini();
+    const onPatch = vi.fn();
+    md[method]({ content: 'cancelled', streaming: true, onRenderStart: () => md.reset(), onPatch });
+    expect(onPatch).not.toHaveBeenCalled();
+  });
+});
+
 describe('render (streaming)', () => {
   it('streaming=true uses default semantic config and emits patches via onPatch', () => {
     const patches: MiniNode[][] = [];

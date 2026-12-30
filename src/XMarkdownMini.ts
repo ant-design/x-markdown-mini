@@ -340,9 +340,7 @@ export class XMarkdownMini {
     const stream = normalizeStreamingConfig(props.streaming);
 
     if (!stream) {
-      this.tokenStreamProcessor = null;
-      this.restoreDefaults(this.activeTokenStreamDefaults);
-      this.activeTokenStreamDefaults = null;
+      this.stopTokenStream();
       const saved = this.applyPerCallExtensions(perCallExts);
       try {
         const markedOpts = this.buildMarkedOptions({ gfm, breaks });
@@ -360,7 +358,7 @@ export class XMarkdownMini {
       this.activeTokenStreamDefaults = this.applyPerCallExtensions(perCallExts);
       const markedOpts = this.buildMarkedOptions({ gfm, breaks });
       const transform = (md: string): Token[] => this.lex(md, markedOpts);
-      this.tokenStreamProcessor = new StreamingProcessor<Token>({
+      const processor = new StreamingProcessor<Token>({
         transform,
         fixup: this.fixup,
         semanticEnabled: stream.semanticEnabled,
@@ -368,13 +366,13 @@ export class XMarkdownMini {
         onUpdate: (markdown) => props.onRenderProgress?.({ markdown }),
         onPatch: (tokens) => props.onPatch?.(tokens),
         onComplete: () => {
+          this.stopTokenStream();
           props.onRenderComplete?.();
-          this.tokenStreamProcessor = null;
-          this.restoreDefaults(this.activeTokenStreamDefaults);
-          this.activeTokenStreamDefaults = null;
         },
       });
+      this.tokenStreamProcessor = processor;
       props.onRenderStart?.();
+      if (this.tokenStreamProcessor !== processor) return [];
     }
 
     this.tokenStreamProcessor.handleContentUpdate(content);
@@ -393,9 +391,7 @@ export class XMarkdownMini {
     const ctxExtensions = this.resolveExtensions(perCallExts);
 
     if (!stream) {
-      this.nodeStreamProcessor = null;
-      this.restoreDefaults(this.activeNodeStreamDefaults);
-      this.activeNodeStreamDefaults = null;
+      this.stopNodeStream();
       const saved = this.applyPerCallExtensions(perCallExts);
       try {
         const markedOpts = this.buildMarkedOptions({ gfm, breaks });
@@ -431,7 +427,7 @@ export class XMarkdownMini {
       };
       const transform = (md: string): MiniNode[] =>
         renderer.renderTokens(this.lex(md, markedOpts), ctx);
-      this.nodeStreamProcessor = new StreamingProcessor<MiniNode>({
+      const processor = new StreamingProcessor<MiniNode>({
         transform,
         fixup: this.fixup,
         semanticEnabled: stream.semanticEnabled,
@@ -439,13 +435,13 @@ export class XMarkdownMini {
         onUpdate: (markdown) => props.onRenderProgress?.({ markdown }),
         onPatch: (nodes) => props.onPatch?.(nodes),
         onComplete: () => {
+          this.stopNodeStream();
           props.onRenderComplete?.();
-          this.nodeStreamProcessor = null;
-          this.restoreDefaults(this.activeNodeStreamDefaults);
-          this.activeNodeStreamDefaults = null;
         },
       });
+      this.nodeStreamProcessor = processor;
       props.onRenderStart?.();
+      if (this.nodeStreamProcessor !== processor) return [];
     }
 
     this.nodeStreamProcessor.handleContentUpdate(content);
@@ -453,15 +449,24 @@ export class XMarkdownMini {
     return [];
   }
 
+  // Release the old timer and marked defaults before a callback can start another stream.
+  private stopTokenStream(): void {
+    this.tokenStreamProcessor?.reset();
+    this.tokenStreamProcessor = null;
+    this.restoreDefaults(this.activeTokenStreamDefaults);
+    this.activeTokenStreamDefaults = null;
+  }
+
+  private stopNodeStream(): void {
+    this.nodeStreamProcessor?.reset();
+    this.nodeStreamProcessor = null;
+    this.restoreDefaults(this.activeNodeStreamDefaults);
+    this.activeNodeStreamDefaults = null;
+  }
+
   /** Resets streaming state, usually during component detach/unmount. */
   reset(): void {
-    this.tokenStreamProcessor?.reset();
-    this.nodeStreamProcessor?.reset();
-    this.tokenStreamProcessor = null;
-    this.nodeStreamProcessor = null;
-    this.restoreDefaults(this.activeTokenStreamDefaults);
-    this.restoreDefaults(this.activeNodeStreamDefaults);
-    this.activeTokenStreamDefaults = null;
-    this.activeNodeStreamDefaults = null;
+    this.stopTokenStream();
+    this.stopNodeStream();
   }
 }
