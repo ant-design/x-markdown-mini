@@ -80,10 +80,13 @@ const BUDGETS = [
   // raw +~1.45 KB / gzip +~0.4 KB: GFM task-list visual checkbox support in
   //   miniNodeRenderer and flattenInlineTokens (#46). Measured locally mjs raw
   //   ~152.42 KB / gzip ~37.00 KB, index.js ~153.94 KB / gzip ~37.47 KB.
-  { file: 'index.mjs', rawMax: 153.5 * KB, gzipMax: 38 * KB },
-  { file: 'index.js', rawMax: 155 * KB, gzipMax: 38.5 * KB },
+  // raw +~1.7 KB / gzip +~0.4 KB: built-in runtime detectors and renderer
+  //   aliases for DingTalk, Douyin, Kuaishou, Baidu, QQ, and Xiaohongshu.
+  //   Measured locally mjs raw ~154.12 KB / gzip ~37.38 KB, index.js ~155.93 KB / gzip ~37.92 KB.
+  { file: 'index.mjs', rawMax: 155.5 * KB, gzipMax: 38.5 * KB },
+  { file: 'index.js', rawMax: 157 * KB, gzipMax: 39 * KB },
   // 微信专用主库副本（通过 package.json#miniprogram 进入）
-  { file: 'miniprogram_dist/index.js', rawMax: 155 * KB, gzipMax: 38.5 * KB },
+  { file: 'miniprogram_dist/index.js', rawMax: 157 * KB, gzipMax: 39 * KB },
   // 共享 helper（alipay 包根 + wechat 包根 各一份）。JS 接入复用时间戳
   // 动画协调器完整内联后约 7.59 KB，只让新增字符渐显，避免微信旧字符重复播放；
   // 入口必须自包含，不能留下未发布的 ./textAnimation.js require。
@@ -91,6 +94,12 @@ const BUDGETS = [
   // 入口含注释后约 8.28 KB。
   { file: 'shared/flattenInline.js', rawMax: 9 * KB },
   { file: 'miniprogram_dist/shared/flattenInline.js', rawMax: 9 * KB },
+  // Cross-platform shared helper & Taro / uni-app wrappers (outside miniprogram_dist)
+  { file: 'shared/crossPlatform.js', rawMax: 38 * KB, gzipMax: 10.5 * KB },
+  { file: 'shared/crossPlatform.mjs', rawMax: 36 * KB, gzipMax: 10.5 * KB },
+  { file: 'taro/index.js', rawMax: 28 * KB, gzipMax: 7 * KB },
+  { file: 'taro/index.mjs', rawMax: 25 * KB, gzipMax: 7 * KB },
+  { file: 'uni/index.js', rawMax: 2 * KB },
   // Alipay 组件
   // 5→7：内联 loadKatexFonts（20 个 KaTeX 字面 + loadFontFace 全局注册，仅 latex 时调用），
   // 修复支付宝真机组件作用域 @font-face 不生效，wrapper 约 6.0 KB。
@@ -121,7 +130,9 @@ const BUDGETS = [
   // Plugin bundles (separate entries — not counted against main lib budget)
   // KaTeX includes font data and CSS; highlight.js/lib/common bundles ~18 languages.
   { file: 'plugins/Latex/index.js', rawMax: 500 * KB, gzipMax: 110 * KB },
+  { file: 'plugins/Latex/index.mjs', rawMax: 500 * KB, gzipMax: 110 * KB },
   { file: 'plugins/CodeHighlight/index.js', rawMax: 200 * KB, gzipMax: 50 * KB },
+  { file: 'plugins/CodeHighlight/index.mjs', rawMax: 200 * KB, gzipMax: 50 * KB },
   { file: 'miniprogram_dist/plugins/Latex/index.js', rawMax: 500 * KB, gzipMax: 110 * KB },
   { file: 'miniprogram_dist/plugins/CodeHighlight/index.js', rawMax: 200 * KB, gzipMax: 50 * KB },
 ];
@@ -129,12 +140,23 @@ const BUDGETS = [
 // Files whose JS source must pass the syntax + named-group checks.
 // 主库已覆盖 core 代码；组件文件是 wrapper（小），但重复检查它们能捕获将来的回归。
 // 按 module system 拆：.mjs 需要 --module，.js 是 CJS。
-const COMPAT_ESM_FILES = ['index.mjs'];
+const COMPAT_ESM_FILES = [
+  'index.mjs',
+  'shared/flattenInline.mjs',
+  'shared/loadKatexFonts.mjs',
+  'shared/crossPlatform.mjs',
+  'taro/index.mjs',
+  'plugins/Latex/index.mjs',
+  'plugins/CodeHighlight/index.mjs',
+];
 const COMPAT_CJS_FILES = [
   'index.js',
   'miniprogram_dist/index.js',
   'shared/flattenInline.js',
+  'shared/loadKatexFonts.js',
+  'shared/crossPlatform.js',
   'miniprogram_dist/shared/flattenInline.js',
+  'miniprogram_dist/shared/loadKatexFonts.js',
   'es/Markdown/index.js',
   'es/MiniNodeRenderer/index.js',
   'components/Markdown/index.js',
@@ -143,6 +165,8 @@ const COMPAT_CJS_FILES = [
   'miniprogram_dist/es/MiniNodeRenderer/index.js',
   'miniprogram_dist/components/Markdown/index.js',
   'miniprogram_dist/components/MiniNodeRenderer/index.js',
+  'taro/index.js',
+  'uni/index.js',
   'plugins/Latex/index.js',
   'plugins/CodeHighlight/index.js',
   'miniprogram_dist/plugins/Latex/index.js',
@@ -229,7 +253,7 @@ for (const file of COMPAT_FILES) {
   const path = join(dist, file);
   if (!existsSync(path)) continue;
   const src = readFileSync(path, 'utf8');
-  const leaked = (src.match(/\\p\{[A-Za-z]+\}/g) || []).length;
+  const leaked = (src.match(/\\p\{[A-Za-z0-9_]+\}/g) || []).length;
   if (leaked > 0) {
     errors.push(
       `[compat] ${file} contains ${leaked} unicode property escape(s) (\\p{...}) — ` +
@@ -303,8 +327,14 @@ const RUNTIME_FILES = [
   { file: 'index.js', requiresPolyfill: true },
   { file: 'index.mjs', requiresPolyfill: true },
   { file: 'miniprogram_dist/index.js', requiresPolyfill: true },
+  { file: 'shared/crossPlatform.js', requiresPolyfill: false },
+  { file: 'shared/crossPlatform.mjs', requiresPolyfill: false },
+  { file: 'taro/index.js', requiresPolyfill: false },
+  { file: 'taro/index.mjs', requiresPolyfill: false },
   { file: 'plugins/Latex/index.js', requiresPolyfill: false },
+  { file: 'plugins/Latex/index.mjs', requiresPolyfill: false },
   { file: 'plugins/CodeHighlight/index.js', requiresPolyfill: false },
+  { file: 'plugins/CodeHighlight/index.mjs', requiresPolyfill: false },
   { file: 'miniprogram_dist/plugins/Latex/index.js', requiresPolyfill: false },
   { file: 'miniprogram_dist/plugins/CodeHighlight/index.js', requiresPolyfill: false },
 ];
@@ -349,6 +379,60 @@ if (!existsSync(publishedManifestPath)) {
     console.log(`  FAIL  sideEffects is ${JSON.stringify(publishedManifest.sideEffects)}`);
   } else {
     console.log('  OK    sideEffects is true');
+  }
+  const depKeys = Object.keys(publishedManifest.dependencies || {});
+  if (depKeys.length > 0) {
+    errors.push(
+      `[manifest] dist/package.json must keep dependencies empty (found: ${depKeys.join(', ')}) so WeChat 构建npm stays zero-dep.`,
+    );
+    console.log(`  FAIL  dependencies not empty: ${depKeys.join(', ')}`);
+  } else {
+    console.log('  OK    dependencies is empty {}');
+  }
+}
+
+console.log('\nCross-platform artifacts & WeChat miniprogram_dist isolation:');
+for (const forbidden of [
+  'miniprogram_dist/taro',
+  'miniprogram_dist/uni',
+  'miniprogram_dist/shared/crossPlatform.js',
+]) {
+  if (existsSync(join(dist, forbidden))) {
+    errors.push(`[isolation] ${forbidden} must NOT exist inside miniprogram_dist`);
+    console.log(`  FAIL  ${forbidden} leaked into miniprogram_dist`);
+  } else {
+    console.log(`  OK    no ${forbidden}`);
+  }
+}
+for (const requiredAsset of [
+  'taro/index.d.ts',
+  'taro/style.css',
+  'uni/Markdown.vue',
+  'uni/MiniNodeRenderer.vue',
+  'uni/index.mjs',
+  'uni/index.d.ts',
+  'uni/style.css',
+  'plugins/Latex/style.css',
+  'plugins/CodeHighlight/style.css',
+]) {
+  const assetPath = join(dist, requiredAsset);
+  if (!existsSync(assetPath)) {
+    errors.push(`[cross-platform] missing ${requiredAsset} in dist/`);
+    console.log(`  FAIL  missing ${requiredAsset}`);
+  } else if (
+    (requiredAsset === 'taro/style.css' ||
+      requiredAsset === 'uni/style.css' ||
+      requiredAsset === 'plugins/Latex/style.css' ||
+      requiredAsset === 'plugins/CodeHighlight/style.css') &&
+    (/^\s*@import\s+/m.test(readFileSync(assetPath, 'utf8')) ||
+      /\d+(?:\.\d+)?rpx\b/.test(readFileSync(assetPath, 'utf8')))
+  ) {
+    errors.push(
+      `[cross-platform] ${requiredAsset} must be self-contained and converted to logical px (found @import or raw rpx)`,
+    );
+    console.log(`  FAIL  ${requiredAsset} contains @import or raw rpx`);
+  } else {
+    console.log(`  OK    ${requiredAsset}`);
   }
 }
 

@@ -4,6 +4,7 @@ import {
   render,
   renderNodes,
   resolvePlatform,
+  detectMiniProgramPlatform,
   StreamingProcessor,
   XMarkdownMini,
   tokensToWechat,
@@ -16,7 +17,7 @@ import type { MiniNode } from '../index.js';
 
 type Globalish = Record<string, unknown>;
 
-const RUNTIMES = ['my', 'wx'] as const;
+const RUNTIMES = ['dd', 'my', 'tt', 'ks', 'swan', 'qq', 'xhs', 'wx'] as const;
 
 function clearRuntimes(): void {
   const g = globalThis as unknown as Globalish;
@@ -131,14 +132,63 @@ describe('resolvePlatform / detectPlatformRuntime', () => {
 
   it('detects all known runtimes', () => {
     const mapping: Array<[(typeof RUNTIMES)[number], string]> = [
+      ['dd', 'dingtalk'],
       ['my', 'alipay'],
+      ['tt', 'douyin'],
+      ['ks', 'kuaishou'],
+      ['swan', 'baidu'],
+      ['qq', 'qq'],
+      ['xhs', 'xhs'],
       ['wx', 'wechat'],
     ];
     for (const [key, expected] of mapping) {
       clearRuntimes();
       installRuntime(key);
       expect(resolvePlatform('auto')).toBe(expected);
+      expect(detectMiniProgramPlatform()).toBe(expected);
     }
+  });
+
+  it('prioritizes specific mini-program globals over compatibility aliases (dd > my, tt/ks/swan/qq/xhs > wx)', () => {
+    clearRuntimes();
+    expect(detectMiniProgramPlatform()).toBeNull();
+
+    // DingTalk containers often expose both dd and my
+    installRuntime('my');
+    installRuntime('dd');
+    expect(resolvePlatform('auto')).toBe('dingtalk');
+    expect(getPlatformRenderer('dingtalk').capabilities.requiresHttpsImage).toBe(true);
+
+    // WXML-family containers may inject a wx compatibility object alongside their own global
+    for (const [specific, expected] of [
+      ['tt', 'douyin'],
+      ['ks', 'kuaishou'],
+      ['swan', 'baidu'],
+      ['qq', 'qq'],
+      ['xhs', 'xhs'],
+    ] as const) {
+      clearRuntimes();
+      installRuntime('wx');
+      installRuntime(specific);
+      expect(resolvePlatform('auto')).toBe(expected);
+      expect(getPlatformRenderer(expected).capabilities.anchorHrefMode).toBe('data-href');
+    }
+  });
+
+  it('renders DingTalk with Alipay HTTPS upgrade and Douyin with standard CSS table classes', () => {
+    const dingtalkNodes = renderNodes({
+      content: '![pic](http://example.com/a.png)',
+      platform: 'dingtalk',
+    });
+    expect(JSON.stringify(dingtalkNodes)).toContain('https://example.com/a.png');
+
+    const douyinNodes = renderNodes({
+      content: '| A | B |\n| --- | --- |\n| 1 | 2 |',
+      platform: 'douyin',
+    });
+    expect(douyinNodes[0].name).toBe('table');
+    expect(douyinNodes[0].attrs?.class).toContain('md-table-multi');
+    expect(douyinNodes[0].attrs?.style).toBeUndefined();
   });
 
   it('accepts runtime objects without probing deprecated system-info APIs', () => {

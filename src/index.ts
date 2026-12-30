@@ -43,7 +43,13 @@ export type { XMarkdownMiniOptions } from './XMarkdownMini.js';
 export type { StreamingFixup } from './streaming/config.js';
 export {
   alipayRenderer,
+  baiduRenderer,
+  detectMiniProgramPlatform,
+  dingtalkRenderer,
+  douyinRenderer,
   getPlatformRenderer,
+  kuaishouRenderer,
+  qqRenderer,
   registerPlatformRenderer,
   resolvePlatform,
   tokensToAlipay,
@@ -51,6 +57,7 @@ export {
   tokensToWechat,
   tokensToWechatNodes,
   wechatRenderer,
+  xhsRenderer,
 } from './platforms/index.js';
 export type {
   Platform,

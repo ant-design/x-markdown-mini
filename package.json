@@ -8,9 +8,14 @@
   "miniprogram": "dist/miniprogram_dist",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     },
     "./es/Markdown/index": "./dist/es/Markdown/index.js",
     "./es/MiniNodeRenderer/index": "./dist/es/MiniNodeRenderer/index.js",
@@ -18,15 +23,53 @@
     "./shared/*": "./dist/shared/*",
     "./components/*": "./dist/components/*",
     "./plugins/Latex": {
-      "types": "./dist/plugins/Latex/index.d.ts",
-      "import": "./dist/plugins/Latex/index.mjs",
-      "require": "./dist/plugins/Latex/index.js"
+      "import": {
+        "types": "./dist/plugins/Latex/index.d.mts",
+        "default": "./dist/plugins/Latex/index.mjs"
+      },
+      "require": {
+        "types": "./dist/plugins/Latex/index.d.ts",
+        "default": "./dist/plugins/Latex/index.js"
+      }
     },
+    "./plugins/Latex/style.css": "./dist/plugins/Latex/style.css",
     "./plugins/CodeHighlight": {
-      "types": "./dist/plugins/CodeHighlight/index.d.ts",
-      "import": "./dist/plugins/CodeHighlight/index.mjs",
-      "require": "./dist/plugins/CodeHighlight/index.js"
+      "import": {
+        "types": "./dist/plugins/CodeHighlight/index.d.mts",
+        "default": "./dist/plugins/CodeHighlight/index.mjs"
+      },
+      "require": {
+        "types": "./dist/plugins/CodeHighlight/index.d.ts",
+        "default": "./dist/plugins/CodeHighlight/index.js"
+      }
     },
+    "./plugins/CodeHighlight/style.css": "./dist/plugins/CodeHighlight/style.css",
+    "./taro": {
+      "import": {
+        "types": "./dist/taro/index.d.mts",
+        "default": "./dist/taro/index.mjs"
+      },
+      "require": {
+        "types": "./dist/taro/index.d.ts",
+        "default": "./dist/taro/index.js"
+      }
+    },
+    "./taro/style.css": "./dist/taro/style.css",
+    "./uni": {
+      "types": "./dist/uni/index.d.ts",
+      "import": "./dist/uni/index.mjs",
+      "require": "./dist/uni/index.js"
+    },
+    "./uni/Markdown.vue": {
+      "types": "./dist/uni/Markdown.vue.d.ts",
+      "default": "./dist/uni/Markdown.vue"
+    },
+    "./uni/MiniNodeRenderer.vue": {
+      "types": "./dist/uni/MiniNodeRenderer.vue.d.ts",
+      "default": "./dist/uni/MiniNodeRenderer.vue"
+    },
+    "./uni/style.css": "./dist/uni/style.css",
+    "./uni/*": "./dist/uni/*",
     "./package.json": "./package.json",
     "./dist/*": "./dist/*"
   },
@@ -62,8 +105,33 @@
     "wechat",
     "alipay",
     "douyin",
+    "dingtalk",
+    "kuaishou",
+    "baidu",
+    "taro",
+    "uni-app",
     "mini-program-nodes"
   ],
+  "peerDependencies": {
+    "@tarojs/components": ">=3.0.0",
+    "@tarojs/taro": ">=3.0.0",
+    "react": ">=17.0.0",
+    "vue": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tarojs/components": {
+      "optional": true
+    },
+    "@tarojs/taro": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "license": "MIT",
   "devDependencies": {
     "@vitest/coverage-v8": "^2.1.0",

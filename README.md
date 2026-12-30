@@ -29,7 +29,7 @@
 
 - ⚖️ 轻量 —— 主包 gzip 约 33 KB（ESM 整库约 137 KB），内置 `marked` lexer，不依赖其他运行时。
 - 🧩 高拓展 —— 自定义语法（marked 扩展）与渲染（`miniRenderer`），直接输出小程序节点，也能接入自己的组件。
-- 📱 多端一致 —— 微信、支付宝同一条导入路径，运行时自动识别，平台差异在渲染层抹平。
+- 📱 多端一致 —— 原生组件直通微信与支付宝（同一条导入路径），同时提供 `/taro`（React）与 `/uni`（Vue 3）跨端组件覆盖抖音、钉钉、快手、百度、QQ、小红书、鸿蒙元服务与 H5。
 - 🤖 流式友好 —— 为 LLM Markdown 边出边渲而设计，连续空行闭合的已完成块直接复用，只重算活跃末尾。
 - 🎨 原生直出 —— 渲染为 `<text>` / `<view>` / `<image>` / `<scroll-view>`，不走 `<rich-text>`（微信端 LaTeX 公式除外），天然支持逐节点动画。
 - 🔌 插件按需 —— LaTeX（KaTeX）与代码高亮（highlight.js）按需引入，绝不进入主包。
@@ -38,7 +38,7 @@
 
 ## 兼容性
 
-面向两大主流小程序运行时构建与发布，通过同一条导入路径解析，运行时自动识别（`platform: 'auto'`）。平台差异（如支付宝图片自动升级 https、有序列表序号以文本渲染以保证两端起始值一致）由库在渲染层抹平，无需接入方处理。
+原生组件面向微信与支付宝构建发布，通过同一条导入路径解析；同时在包内提供 **Taro（React）** 与 **uni-app（Vue 3）** 跨端组件入口，一套内核覆盖**抖音、钉钉、快手、百度、QQ、小红书、鸿蒙元服务与 H5**。运行时自动识别宿主（`platform: 'auto'`，`dd` / `my` / `tt` / `ks` / `swan` / `qq` / `xhs` / `wx`），平台差异（如支付宝与钉钉图片自动升级 https、有序列表序号以文本渲染）由库在渲染层抹平。
 
 运行环境：构建产物语法上限为 ES2018，并为 `marked` 用到的 `Array.prototype.at` / `String.prototype.at` 提供按需补丁（仅在缺失时注入）；宿主 JS 引擎仍需支持打包依赖用到的内置特性（如 ES2018 正则后行断言、ES2019 `String.prototype.trimEnd` 等，例如 Android V8 或 iOS 16.4+）。CI 会检查产物语法不超过 ES2018，并扫描 `replaceAll`、`matchAll`、`flatMap`、`findLast`、`structuredClone`、`Object.hasOwn` 等未打补丁的较新方法，命中即拦截；扫描列表之外的方法（如 `trimEnd`）不在检查范围内。
 
@@ -104,6 +104,53 @@ pnpm add @ant-design/x-markdown-mini
 ```
 
 `latex` / `highlight` 是**布尔开关**：命中后组件内部按需 `require` 并 bake 对应插件，未开启的页面不会为 KaTeX（约 487 KB）付出体积。元素样式以及 KaTeX、代码高亮样式都随组件加载，无需手动 `@import`。
+
+### 跨端框架接入（Taro / uni-app：抖音、钉钉、快手、百度、小红书、鸿蒙等）
+
+跨端框架走 Webpack / Vite 静态打包，插件通过 `extensions` 按需显式传入（未引入时主包零额外体积），并内置 `renderMode="richtext"` 应急降级与历史长列表加速模式：
+
+```tsx
+// 1. Taro (React)
+import { Markdown } from '@ant-design/x-markdown-mini/taro';
+import '@ant-design/x-markdown-mini/taro/style.css';
+// 可选：按需引入公式与代码高亮（及对应样式）
+import Latex from '@ant-design/x-markdown-mini/plugins/Latex';
+import '@ant-design/x-markdown-mini/plugins/Latex/style.css';
+import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
+import '@ant-design/x-markdown-mini/plugins/CodeHighlight/style.css';
+
+const extensions = [Latex(), CodeHighlight()];
+
+export default function ChatReply({ content, streaming }: { content: string; streaming: boolean }) {
+  return (
+    <Markdown
+      content={content}
+      streaming={{ hasNextChunk: streaming, semantic: true }}
+      extensions={extensions}
+    />
+  );
+}
+```
+
+```vue
+<!-- 2. uni-app (Vue 3) -->
+<script setup>
+import Markdown from '@ant-design/x-markdown-mini/uni/Markdown.vue';
+import '@ant-design/x-markdown-mini/uni/style.css';
+import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
+import '@ant-design/x-markdown-mini/plugins/CodeHighlight/style.css';
+
+const extensions = [CodeHighlight()];
+</script>
+
+<template>
+  <Markdown
+    :content="content"
+    :streaming="{ hasNextChunk: isStreaming, semantic: true }"
+    :extensions="extensions"
+  />
+</template>
+```
 
 ## 编程式 API
 

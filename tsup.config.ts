@@ -43,6 +43,28 @@ const externalRuntimePlugin = {
   },
 };
 
+// 跨端框架 wrapper（src/components/taro/index.ts → dist/taro/index.{js,mjs}）：
+// 源码位于 src/components/taro/（距 src/index.ts 2 上，距 src/components/shared/ 1 上）；
+// 输出位于 dist/taro/（距 dist/index.{js,mjs} 1 上，距 dist/shared/ 1 上）。
+// ESM 输出映射到 .mjs、CJS 输出映射到 .js，避免 Node ESM 对 CJS 具名导出的解析限制。
+const externalRuntimePluginForCrossPlatform = {
+  name: 'external-runtime-cross-platform',
+  setup(build: any) {
+    const ext = build.initialOptions.format === 'esm' ? '.mjs' : '.js';
+    build.onResolve({ filter: /^\.\.\/\.\.\/index\.js$/ }, () => ({
+      path: '../index' + ext,
+      external: true,
+    }));
+    build.onResolve({ filter: /^\.\.\/shared\/(flattenInline|loadKatexFonts|crossPlatform)\.js$/ }, (args: any) => {
+      const m = args.path.match(/^\.\.\/shared\/([^.]+)\.js$/);
+      return {
+        path: '../shared/' + m[1] + ext,
+        external: true,
+      };
+    });
+  },
+};
+
 // 插件源码在 src/plugins/<Name>/index.ts，引用主库是 `../../index.js`（2 上）。
 // 构建后插件输出到 dist/plugins/<Name>/index.js，到 dist/index.js 也是 2 上，路径不变。
 // 但插件 bundle 需要 noExternal 卡住 katex / highlight.js，同时 external 掉主库避免重复。
@@ -79,18 +101,16 @@ export default defineConfig([
     target: MINI_PROGRAM_TARGET,
     noExternal: ['marked', 'marked-cjk-friendly', 'remend'],
   },
-  // 2) shared helpers（仅主 dist；miniprogram_dist 副本由 copy-miniprogram-dist.mjs 生成）
+  // 2) shared helpers（主 dist 同时产出 cjs + esm 供原生、Taro 与 uni-app 复用；
+  //    miniprogram_dist 仅由 copy-miniprogram-dist.mjs 拷贝必要的 cjs 文件，零多余包体）
   {
     entry: {
       'shared/flattenInline': 'src/components/shared/flattenInline.ts',
-      // loadKatexFonts external 成独立 shared 模块（见 externalRuntimePlugin），组件 wrapper
-      // 只 require 它、不内联——净减每个组件包体，且加到 WeChat MiniNodeRenderer 也几乎零成本。
       'shared/loadKatexFonts': 'src/components/shared/loadKatexFonts.ts',
+      'shared/crossPlatform': 'src/components/shared/crossPlatform.ts',
     },
     outDir: 'dist',
-    format: ['cjs'],
-    // Bundle the text-animation re-exports into this single published helper;
-    // consumers only receive shared/flattenInline.js, not source-adjacent files.
+    format: ['cjs', 'esm'],
     bundle: true,
     dts: false,
     clean: false,
@@ -169,5 +189,21 @@ export default defineConfig([
     target: MINI_PROGRAM_TARGET,
     noExternal: ['katex', 'highlight.js'],
     esbuildPlugins: [externalRuntimePluginForPlugins],
+  },
+  // 7) Taro 跨端组件（React 运行时架构，覆盖微信/支付宝/抖音/钉钉/百度/快手/QQ/鸿蒙/H5）
+  {
+    entry: {
+      'taro/index': 'src/components/taro/index.ts',
+    },
+    outDir: 'dist',
+    format: ['cjs', 'esm'],
+    bundle: true,
+    dts: { resolve: ['marked'] },
+    clean: false,
+    sourcemap: false,
+    splitting: false,
+    target: MINI_PROGRAM_TARGET,
+    external: ['react', '@tarojs/components', '@tarojs/taro'],
+    esbuildPlugins: [externalRuntimePluginForCrossPlatform],
   },
 ]);
