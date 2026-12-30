@@ -1,0 +1,22 @@
+changelog/CHANGELOG.en-US.md
+  s_b96ea3db2764fe::t_3b9b0067438746 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "0141cdcae4ff5eed6d9bb2e1e26698dae26dcbc5",
+  "prompts": {},
+  "sessions": {
+    "s_b96ea3db2764fe": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "1a758cc1-6480-4b24-9b7a-c8a9eb8cede1",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "jinyang <jinyang.cy@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3b9b0067438746": 6
+  }
+}
