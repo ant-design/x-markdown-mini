@@ -82,6 +82,46 @@ describe('XMarkdownMini — extensions', () => {
     expect((para.tokens ?? []).some((t) => t.type === 'mention')).toBe(true);
   });
 
+  it.each(['render', 'renderNodes'] as const)(
+    '%s keeps per-call tokenizers out of parse() inside a callback',
+    (method) => {
+      const md = new XMarkdownMini();
+      const walked = vi.fn();
+      md[method]({
+        content: 'hello @outer',
+        extensions: [mentionExtension, { walkTokens: walked }],
+        onRenderComplete: () => {
+          expect(walked).toHaveBeenCalled();
+          walked.mockClear();
+          const paragraph = md.parse('hello @inner')[0] as Tokens.Paragraph;
+          expect(paragraph.tokens.some((token) => token.type === 'mention')).toBe(false);
+          expect(walked).not.toHaveBeenCalled();
+        },
+      });
+    },
+  );
+
+  it.each(['render', 'renderNodes'] as const)(
+    '%s keeps walkTokens scoped to the stream between chunks',
+    (method) => {
+      const md = new XMarkdownMini();
+      const walkTokens = vi.fn();
+      md[method]({
+        content: 'first',
+        streaming: { hasNextChunk: true },
+        extensions: [{ walkTokens }],
+      });
+      walkTokens.mockClear();
+      md.parse('separate text');
+      expect(walkTokens).not.toHaveBeenCalled();
+      md[method]({ content: 'first and last', streaming: { hasNextChunk: false } });
+      expect(walkTokens).toHaveBeenCalled();
+      walkTokens.mockClear();
+      md.parse('after');
+      expect(walkTokens).not.toHaveBeenCalled();
+    },
+  );
+
   it('streaming per-call extensions do not leak after completion', () => {
     const md = new XMarkdownMini();
     let tokens: Token[] = [];

@@ -187,8 +187,6 @@ export class XMarkdownMini {
   private readonly marked: Marked;
   /** Extensions the shared `marked` instance was built from. */
   private readonly markedExtensions: readonly MarkedExtension[];
-  private activeTokenStreamDefaults: MarkedOptions | null = null;
-  private activeNodeStreamDefaults: MarkedOptions | null = null;
   /** Instance-level user extensions (from constructor options). */
   private readonly extensions: readonly XMarkdownExtension[];
   /** Components extension synthesized from `opts.components`, kept separate so
@@ -266,33 +264,18 @@ export class XMarkdownMini {
     ];
   }
 
-  /**
-   * Switch the Marked instance to defaults that include the per-call
-   * extensions and return the previous defaults so they can be restored.
-   * Returns `null` if nothing to apply (no per-call extensions).
-   */
-  private applyPerCallExtensions(
-    perCall?: (XMarkdownExtension | MarkedExtension)[],
-  ): MarkedOptions | null {
-    if (!perCall || perCall.length === 0) return null;
-    // marked's use() wraps tokenizers and renderers in closures bound to the
-    // instance being extended, so a cloned snapshot can't undo it: restored
-    // wrappers would still recurse through the per-call lexer. Build the
-    // per-call defaults on a throwaway instance instead and swap them in;
-    // the shared defaults are never mutated, so restoring is exact.
-    const saved = this.marked.defaults;
-    this.marked.defaults = new Marked(
-      ...this.markedExtensions,
-      ...(perCall as MarkedExtension[]),
-    ).defaults;
-    return saved;
+  private markedFor(perCall?: (XMarkdownExtension | MarkedExtension)[]): Marked {
+    // Marked binds extension wrappers to their instance. Keep that instance
+    // local to the render so nested calls and other streams see no overrides.
+    return perCall?.length
+      ? new Marked(...this.markedExtensions, ...(perCall as MarkedExtension[]))
+      : this.marked;
   }
 
-  private restoreDefaults(saved: MarkedOptions | null): void {
-    if (saved) this.marked.defaults = saved;
-  }
-
-  private buildMarkedOptions(perCall?: { gfm?: boolean; breaks?: boolean }): MarkedOptions {
+  private buildMarkedOptions(
+    perCall?: { gfm?: boolean; breaks?: boolean },
+    marked = this.marked,
+  ): MarkedOptions {
     // Per-call values override instance defaults; instance defaults override
     // nothing (undefined means "use marked's built-in default").
     const gfm = perCall?.gfm ?? this.gfm;
@@ -300,17 +283,17 @@ export class XMarkdownMini {
     // Marked#lexer replaces defaults when an options object is passed, so merge
     // instance defaults explicitly to preserve extensions/walkTokens/hooks.
     return {
-      ...this.marked.defaults,
+      ...marked.defaults,
       ...(gfm !== undefined ? { gfm: gfm !== false } : {}),
       ...(breaks !== undefined ? { breaks: !!breaks } : {}),
     };
   }
 
-  private lex(content: string, opts?: MarkedOptions): Token[] {
-    const tokens = this.marked.lexer(content, opts ?? this.buildMarkedOptions());
-    const walkFn = this.marked.defaults.walkTokens;
+  private lex(content: string, opts: MarkedOptions, marked = this.marked): Token[] {
+    const tokens = marked.lexer(content, opts);
+    const walkFn = marked.defaults.walkTokens;
     if (typeof walkFn === 'function') {
-      this.marked.walkTokens(tokens, walkFn);
+      marked.walkTokens(tokens, walkFn);
     }
     return tokens;
   }
@@ -341,23 +324,19 @@ export class XMarkdownMini {
 
     if (!stream) {
       this.stopTokenStream();
-      const saved = this.applyPerCallExtensions(perCallExts);
-      try {
-        const markedOpts = this.buildMarkedOptions({ gfm, breaks });
-        props.onRenderStart?.();
-        const tokens = this.lex(content, markedOpts);
-        props.onPatch?.(tokens);
-        props.onRenderComplete?.();
-        return tokens;
-      } finally {
-        this.restoreDefaults(saved);
-      }
+      const marked = this.markedFor(perCallExts);
+      const markedOpts = this.buildMarkedOptions({ gfm, breaks }, marked);
+      props.onRenderStart?.();
+      const tokens = this.lex(content, markedOpts, marked);
+      props.onPatch?.(tokens);
+      props.onRenderComplete?.();
+      return tokens;
     }
 
     if (!this.tokenStreamProcessor) {
-      this.activeTokenStreamDefaults = this.applyPerCallExtensions(perCallExts);
-      const markedOpts = this.buildMarkedOptions({ gfm, breaks });
-      const transform = (md: string): Token[] => this.lex(md, markedOpts);
+      const marked = this.markedFor(perCallExts);
+      const markedOpts = this.buildMarkedOptions({ gfm, breaks }, marked);
+      const transform = (md: string): Token[] => this.lex(md, markedOpts, marked);
       const processor = new StreamingProcessor<Token>({
         transform,
         fixup: this.fixup,
@@ -392,31 +371,27 @@ export class XMarkdownMini {
 
     if (!stream) {
       this.stopNodeStream();
-      const saved = this.applyPerCallExtensions(perCallExts);
-      try {
-        const markedOpts = this.buildMarkedOptions({ gfm, breaks });
-        props.onRenderStart?.();
-        const ctx: RenderContext = {
-          animation: false,
-          selectable,
-          escapeText: this.escapeText,
-          extensions: ctxExtensions,
-          codeHeader: this.codeHeader,
-          tableHeader: this.tableHeader,
-        };
-        const tokens = this.lex(content, markedOpts);
-        const nodes = renderer.renderTokens(tokens, ctx);
-        props.onPatch?.(nodes);
-        props.onRenderComplete?.();
-        return nodes;
-      } finally {
-        this.restoreDefaults(saved);
-      }
+      const marked = this.markedFor(perCallExts);
+      const markedOpts = this.buildMarkedOptions({ gfm, breaks }, marked);
+      props.onRenderStart?.();
+      const ctx: RenderContext = {
+        animation: false,
+        selectable,
+        escapeText: this.escapeText,
+        extensions: ctxExtensions,
+        codeHeader: this.codeHeader,
+        tableHeader: this.tableHeader,
+      };
+      const tokens = this.lex(content, markedOpts, marked);
+      const nodes = renderer.renderTokens(tokens, ctx);
+      props.onPatch?.(nodes);
+      props.onRenderComplete?.();
+      return nodes;
     }
 
     if (!this.nodeStreamProcessor) {
-      this.activeNodeStreamDefaults = this.applyPerCallExtensions(perCallExts);
-      const markedOpts = this.buildMarkedOptions({ gfm, breaks });
+      const marked = this.markedFor(perCallExts);
+      const markedOpts = this.buildMarkedOptions({ gfm, breaks }, marked);
       const ctx: RenderContext = {
         animation: stream.enableAnimation,
         selectable,
@@ -426,7 +401,7 @@ export class XMarkdownMini {
         tableHeader: this.tableHeader,
       };
       const transform = (md: string): MiniNode[] =>
-        renderer.renderTokens(this.lex(md, markedOpts), ctx);
+        renderer.renderTokens(this.lex(md, markedOpts, marked), ctx);
       const processor = new StreamingProcessor<MiniNode>({
         transform,
         fixup: this.fixup,
@@ -449,19 +424,15 @@ export class XMarkdownMini {
     return [];
   }
 
-  // Release the old timer and marked defaults before a callback can start another stream.
+  // Release the old processor before a callback can start another stream.
   private stopTokenStream(): void {
     this.tokenStreamProcessor?.reset();
     this.tokenStreamProcessor = null;
-    this.restoreDefaults(this.activeTokenStreamDefaults);
-    this.activeTokenStreamDefaults = null;
   }
 
   private stopNodeStream(): void {
     this.nodeStreamProcessor?.reset();
     this.nodeStreamProcessor = null;
-    this.restoreDefaults(this.activeNodeStreamDefaults);
-    this.activeNodeStreamDefaults = null;
   }
 
   /** Resets streaming state, usually during component detach/unmount. */
