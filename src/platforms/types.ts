@@ -1,7 +1,15 @@
 import type { Token } from 'marked';
 import type { RenderContext, MiniNode } from '../types.js';
 
-export type BuiltinPlatform = 'wechat' | 'alipay';
+export type BuiltinPlatform =
+  | 'wechat'
+  | 'alipay'
+  | 'dingtalk'
+  | 'douyin'
+  | 'kuaishou'
+  | 'baidu'
+  | 'qq'
+  | 'xhs';
 
 export type Platform = BuiltinPlatform | (string & {});
 

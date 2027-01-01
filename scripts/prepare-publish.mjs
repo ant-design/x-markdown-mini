@@ -33,9 +33,14 @@ const pub = {
   miniprogram: 'miniprogram_dist',
   exports: {
     '.': {
-      types: './index.d.ts',
-      import: './index.mjs',
-      require: './index.js',
+      import: {
+        types: './index.d.mts',
+        default: './index.mjs',
+      },
+      require: {
+        types: './index.d.ts',
+        default: './index.js',
+      },
     },
     // 无扩展名子路径显式映射：小程序 usingComponents 不能带扩展名，而 Node exports 的 `*`
     // 通配不会自动补扩展名，导致 Minifish 尊重 exports 时解析 `.../es/Markdown/index` 失败、
@@ -46,15 +51,53 @@ const pub = {
     './shared/*': './shared/*',
     './components/*': './components/*',
     './plugins/Latex': {
-      types: './plugins/Latex/index.d.ts',
-      import: './plugins/Latex/index.mjs',
-      require: './plugins/Latex/index.js',
+      import: {
+        types: './plugins/Latex/index.d.mts',
+        default: './plugins/Latex/index.mjs',
+      },
+      require: {
+        types: './plugins/Latex/index.d.ts',
+        default: './plugins/Latex/index.js',
+      },
     },
+    './plugins/Latex/style.css': './plugins/Latex/style.css',
     './plugins/CodeHighlight': {
-      types: './plugins/CodeHighlight/index.d.ts',
-      import: './plugins/CodeHighlight/index.mjs',
-      require: './plugins/CodeHighlight/index.js',
+      import: {
+        types: './plugins/CodeHighlight/index.d.mts',
+        default: './plugins/CodeHighlight/index.mjs',
+      },
+      require: {
+        types: './plugins/CodeHighlight/index.d.ts',
+        default: './plugins/CodeHighlight/index.js',
+      },
     },
+    './plugins/CodeHighlight/style.css': './plugins/CodeHighlight/style.css',
+    './taro': {
+      import: {
+        types: './taro/index.d.mts',
+        default: './taro/index.mjs',
+      },
+      require: {
+        types: './taro/index.d.ts',
+        default: './taro/index.js',
+      },
+    },
+    './taro/style.css': './taro/style.css',
+    './uni': {
+      types: './uni/index.d.ts',
+      import: './uni/index.mjs',
+      require: './uni/index.js',
+    },
+    './uni/Markdown.vue': {
+      types: './uni/Markdown.vue.d.ts',
+      default: './uni/Markdown.vue',
+    },
+    './uni/MiniNodeRenderer.vue': {
+      types: './uni/MiniNodeRenderer.vue.d.ts',
+      default: './uni/MiniNodeRenderer.vue',
+    },
+    './uni/style.css': './uni/style.css',
+    './uni/*': './uni/*',
     './package.json': './package.json',
   },
   // Mini-program component entries register themselves through top-level
@@ -66,6 +109,8 @@ const pub = {
   // marked/remend are bundled (tsup noExternal), so the published package has no
   // runtime dependencies. devDependencies/scripts are intentionally dropped.
   dependencies: src.dependencies ?? {},
+  peerDependencies: src.peerDependencies,
+  peerDependenciesMeta: src.peerDependenciesMeta,
   engines: src.engines,
   publishConfig: src.publishConfig,
   repository: src.repository,

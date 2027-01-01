@@ -35,6 +35,8 @@ const PROP_FRAGMENT = {
   N: '0-9',
   P: '\\u0021-\\u002F\\u003A-\\u0040\\u005B-\\u0060\\u007B-\\u007E',
   S: '\\u0024\\u002B\\u003C-\\u003E\\u005E\\u0060\\u007C\\u007E',
+  XID_Start: 'A-Za-z_\\u00C0-\\uFFFF',
+  XID_Continue: 'A-Za-z0-9_\\u00C0-\\uFFFF',
 };
 
 // Replace every `\p{X}` (literal, one backslash) and `\\p{X}` (inside a
@@ -43,7 +45,7 @@ const PROP_FRAGMENT = {
 function downlevelUnicodeProps(src) {
   let s = src;
   let count = 0;
-  for (const name of ['L', 'N', 'P', 'S']) {
+  for (const name of Object.keys(PROP_FRAGMENT)) {
     const frag = PROP_FRAGMENT[name];
     const stringFrag = frag.replace(/\\u/g, '\\\\u'); // `\u` → `\\u` for string bodies
     const stringForm = '\\\\p{' + name + '}'; // file text: \\p{X}
@@ -78,8 +80,9 @@ function patch(file) {
 patch(join(distDir, 'index.js'));
 patch(join(distDir, 'index.mjs'));
 
-// Plugin bundles — KaTeX and hljs may contain named-group regexes
+// Plugin bundles — KaTeX and hljs may contain named-group & unicode-property regexes
 for (const plugin of ['Latex', 'CodeHighlight']) {
   patch(join(distDir, 'plugins', plugin, 'index.js'));
+  patch(join(distDir, 'plugins', plugin, 'index.mjs'));
   patch(join(distDir, 'miniprogram_dist', 'plugins', plugin, 'index.js'));
 }

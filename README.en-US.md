@@ -29,7 +29,7 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 
 - ⚖️ Lightweight — ~33 KB gzip core (~137 KB ESM), built-in `marked` lexer, no other runtime dependency.
 - 🧩 Extensible — custom syntax (marked extensions) and rendering (`miniRenderer`) that emit mini-program nodes directly; bring your own components.
-- 📱 Consistent across platforms — WeChat & Alipay share one import path with automatic runtime detection; platform differences are smoothed over at render time.
+- 📱 Consistent across platforms — native components for WeChat & Alipay share one import path, plus `/taro` (React) and `/uni` (Vue 3) cross-platform entries covering Douyin, DingTalk, Kuaishou, Baidu, QQ, Xiaohongshu, HarmonyOS Atomic Service, and H5.
 - 🤖 Streaming-friendly — built for rendering LLM Markdown as it arrives: committed blocks closed by blank lines are reused, only the active tail is re-rendered.
 - 🎨 Native by default — renders to `<text>` / `<view>` / `<image>` / `<scroll-view>`, no `<rich-text>` (except LaTeX formulas on WeChat), per-node animation friendly.
 - 🔌 On-demand plugins — LaTeX (KaTeX) and code highlighting (highlight.js) load on demand, never in the core bundle.
@@ -38,7 +38,7 @@ Uses [`marked`](https://github.com/markedjs/marked) as the base lexer, bundled a
 
 ## Compatibility
 
-Built and shipped for the two major mini-program runtimes, resolved through a single import path with automatic runtime detection (`platform: 'auto'`). Platform differences (e.g. Alipay auto-upgrades images to https, ordered-list markers render as text so numbering starts identically on both) are smoothed over by the library at render time — nothing for consumers to handle.
+Ships native components for WeChat and Alipay through a single import path, alongside built-in **Taro (React)** and **uni-app (Vue 3)** cross-platform entries covering **Douyin, DingTalk, Kuaishou, Baidu, QQ, Xiaohongshu, HarmonyOS Atomic Service, and H5**. Automatic runtime detection (`platform: 'auto'`) probes `dd`, `my`, `tt`, `ks`, `swan`, `qq`, `xhs`, and `wx`, smoothing over platform differences (e.g. Alipay/DingTalk auto-upgrade images to https, ordered-list markers render as text) at render time.
 
 Runtime: bundle syntax is capped at ES2018, and `Array.prototype.at` / `String.prototype.at` (used by `marked`) are shimmed inside the package when missing; the host JS engine still needs built-in features relied on by bundled dependencies (such as ES2018 regex lookbehind and ES2019 `String.prototype.trimEnd`, e.g. Android V8 or iOS 16.4+). CI checks that bundle syntax stays within ES2018 and scans for un-shimmed newer methods such as `replaceAll`, `matchAll`, `flatMap`, `findLast`, `structuredClone` and `Object.hasOwn`; methods outside that scan list (such as `trimEnd`) are not checked.
 
@@ -104,6 +104,52 @@ The package ships ready-to-use **Markdown** / **MiniNodeRenderer** mini-program 
 ```
 
 `latex` / `highlight` are **boolean switches**: the component lazily `require`s and bakes in the matching plugin only when enabled, so pages that don't use them never pay for KaTeX (~487 KB). Element, KaTeX, and highlight styles are bundled with the component — no manual `@import` needed.
+
+### Cross-Platform Frameworks (Taro / uni-app: Douyin, DingTalk, Kuaishou, Baidu, Xiaohongshu, HarmonyOS, etc.)
+
+Because Taro and uni-app use static Webpack / Vite bundling, pass plugins explicitly via `extensions` so unused plugins cost **0 Bytes**, with an optional `renderMode="richtext"` escape hatch / historical-list accelerator:
+
+```tsx
+// 1. Taro (React)
+import { Markdown } from '@ant-design/x-markdown-mini/taro';
+import '@ant-design/x-markdown-mini/taro/style.css';
+import Latex from '@ant-design/x-markdown-mini/plugins/Latex';
+import '@ant-design/x-markdown-mini/plugins/Latex/style.css';
+import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
+import '@ant-design/x-markdown-mini/plugins/CodeHighlight/style.css';
+
+const extensions = [Latex(), CodeHighlight()];
+
+export default function ChatReply({ content, streaming }: { content: string; streaming: boolean }) {
+  return (
+    <Markdown
+      content={content}
+      streaming={{ hasNextChunk: streaming, semantic: true }}
+      extensions={extensions}
+    />
+  );
+}
+```
+
+```vue
+<!-- 2. uni-app (Vue 3) -->
+<script setup>
+import Markdown from '@ant-design/x-markdown-mini/uni/Markdown.vue';
+import '@ant-design/x-markdown-mini/uni/style.css';
+import CodeHighlight from '@ant-design/x-markdown-mini/plugins/CodeHighlight';
+import '@ant-design/x-markdown-mini/plugins/CodeHighlight/style.css';
+
+const extensions = [CodeHighlight()];
+</script>
+
+<template>
+  <Markdown
+    :content="content"
+    :streaming="{ hasNextChunk: isStreaming, semantic: true }"
+    :extensions="extensions"
+  />
+</template>
+```
 
 ## Programmatic API
 

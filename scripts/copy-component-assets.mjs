@@ -106,6 +106,15 @@ if (existsSync(sharedElements)) {
   console.log('[x-markdown-mini] shared element styles inlined into MiniNodeRenderer index.{wxss,acss}');
 }
 
+// Convert 750-design-width `rpx` values to standard logical `px` (2rpx = 1px) for
+// cross-platform `.css` files so both mini-programs and H5 browsers (where `node_modules`
+// is typically excluded from PostCSS pxtransform) render valid CSS dimensions.
+function rpxToLogicalPx(css) {
+  return css.replace(/(-?\d+(?:\.\d+)?)rpx\b/g, (_m, num) => {
+    const px = Number(num) / 2;
+    return `${Number.isInteger(px) ? px : Number(px.toFixed(2))}px`;
+  });
+}
 // 1b. Plugin styles — copy .acss to dist/plugins/<Name>/ and .wxss to dist/miniprogram_dist/plugins/<Name>/
 const pluginsSrc = join(root, 'src', 'plugins');
 if (existsSync(pluginsSrc)) {
@@ -128,6 +137,14 @@ if (existsSync(pluginsSrc)) {
         const destDir = join(distMpRoot, 'plugins', plugin);
         mkdirSync(destDir, { recursive: true });
         copyFileSync(join(pluginDir, f), join(destDir, f));
+        // Cross-platform CSS entry (Taro / uni-app): emit standard .css in dist/plugins/<Name>/
+        // (kept outside miniprogram_dist so WeChat 构建npm stays untouched).
+        if (f === 'style.wxss') {
+          const cssDestDir = join(distRoot, 'plugins', plugin);
+          mkdirSync(cssDestDir, { recursive: true });
+          const rawPluginCss = readFileSync(join(pluginDir, f), 'utf8');
+          writeFileSync(join(cssDestDir, 'style.css'), rpxToLogicalPx(rawPluginCss));
+        }
       }
     }
   }
@@ -141,3 +158,33 @@ if (existsSync(pluginsSrc)) {
 // 构建npm 真实产出的可解析路径，作为「本地优先 + CDN 兜底」的本地那一档，仍然发布。
 copyKatexTtfFonts(distMpRoot);
 console.log('[x-markdown-mini] KaTeX ttf fonts copied to miniprogram_dist (WeChat local fallback)');
+
+// 1d. Cross-platform (Taro / uni-app) single-source base stylesheet + uni-app SFC assets.
+// Kept strictly outside dist/miniprogram_dist so native WeChat 构建npm receives zero extra files.
+function stripCssImports(css) {
+  return css.replace(/^\s*@import\s+[^;]+;\s*$/gm, '').trim();
+}
+
+const wechatMarkdownWxss = join(srcRoot, 'wechat', 'Markdown', 'index.wxss');
+const wechatRendererWxss = join(srcRoot, 'wechat', 'MiniNodeRenderer', 'index.wxss');
+if (existsSync(sharedElements) && existsSync(wechatMarkdownWxss) && existsSync(wechatRendererWxss)) {
+  const parts = [
+    '/* Auto-generated cross-platform base stylesheet for Taro & uni-app (single source). */',
+    readFileSync(sharedElements, 'utf8').trim(),
+    stripCssImports(readFileSync(wechatMarkdownWxss, 'utf8')),
+    stripCssImports(readFileSync(wechatRendererWxss, 'utf8')),
+    '.md-anim-text {\n  display: inline;\n}\n.md-tc-f,\n.md-tc-r {\n  box-sizing: border-box;\n}\n.md-custom-tag {\n  display: inline;\n  color: #1677ff;\n}',
+  ];
+  const mergedCss = rpxToLogicalPx(parts.join('\n\n')) + '\n';
+  for (const target of [join(distRoot, 'taro', 'style.css'), join(distRoot, 'uni', 'style.css')]) {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, mergedCss);
+  }
+  console.log('[x-markdown-mini] synthesized cross-platform base style.css for taro and uni');
+}
+
+const uniSrc = join(srcRoot, 'uni');
+if (existsSync(uniSrc)) {
+  walkAndCopy(uniSrc, join(distRoot, 'uni'), /\.(vue|mjs|js|ts)$/);
+  console.log('[x-markdown-mini] copied uni-app SFC components and types to dist/uni');
+}

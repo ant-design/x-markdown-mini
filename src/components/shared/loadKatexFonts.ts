@@ -22,7 +22,13 @@
 //
 // 检测沿用 `typeof my` / `typeof wx`（而非 globalThis），与 src/platforms/index.ts 一致：旧版支付宝
 // 基础库没有 globalThis，而 typeof 对未声明标识符不抛错。
+declare const dd: any;
 declare const my: any;
+declare const tt: any;
+declare const ks: any;
+declare const swan: any;
+declare const qq: any;
+declare const xhs: any;
 declare const wx: any;
 
 const PACKAGE_NAME = '@ant-design/x-markdown-mini';
@@ -127,11 +133,12 @@ function sourcesForFace(f: KatexFace, isAlipay: boolean): string[] {
   const sources: string[] = [];
   const cdn = KATEX_FONT_CDN[f.alipayFile];
   if (isAlipay) {
-    // 支付宝真机唯一可用：白名单 https CDN ttf。本地/base64 只在模拟器生效，已移除。
+    // 支付宝/钉钉真机以及非微信跨端宿主（抖音/快手/百度/Taro/uni-app）直接使用白名单 https CDN ttf，
+    // 避免在不存在 /miniprogram_npm/.../katex-fonts 的宿主上空跑 60 次失败请求。
     if (cdn) sources.push('url("' + cdn + '")');
     return sources;
   }
-  // 微信：本地 miniprogram_npm ttf 优先（真机可解析、无需域名白名单），共享 CDN 作兜底。
+  // 微信原生：本地 miniprogram_npm ttf 优先（真机可解析、无需域名白名单），共享 CDN 作兜底。
   for (let i = 0; i < WECHAT_LOCAL_BASES.length; i++) {
     sources.push('url("' + WECHAT_LOCAL_BASES[i] + '/' + f.alipayFile + '")');
   }
@@ -175,13 +182,31 @@ function loadFace(api: any, opts: { family: string; desc: { style: string; weigh
   tryNext();
 }
 
-function resolveApi(): { api: any; isAlipay: boolean } | null {
-  // 支付宝真机缺 globalThis，故用 typeof 直接探测 my / wx。
-  if (typeof my !== 'undefined' && typeof my.loadFontFace === 'function') {
-    return { api: my, isAlipay: true };
+type FontHostKind = 'alipay' | 'wechat' | 'cdn';
+
+function resolveApi(): { api: any; kind: FontHostKind } | null {
+  // 支付宝真机缺 globalThis，故用 typeof 直接按具体宿主优先级探测（绕开 Taro/uni 封装漏参问题）。
+  if (typeof dd !== 'undefined' && dd && typeof dd.loadFontFace === 'function') {
+    return { api: dd, kind: 'alipay' };
   }
-  if (typeof wx !== 'undefined' && typeof wx.loadFontFace === 'function') {
-    return { api: wx, isAlipay: false };
+  if (typeof my !== 'undefined' && my && typeof my.loadFontFace === 'function') {
+    return { api: my, kind: 'alipay' };
+  }
+  const cdnHosts = [
+    typeof tt !== 'undefined' ? tt : null,
+    typeof ks !== 'undefined' ? ks : null,
+    typeof swan !== 'undefined' ? swan : null,
+    typeof qq !== 'undefined' ? qq : null,
+    typeof xhs !== 'undefined' ? xhs : null,
+  ];
+  for (let i = 0; i < cdnHosts.length; i++) {
+    const h = cdnHosts[i];
+    if (h && typeof h.loadFontFace === 'function') {
+      return { api: h, kind: 'cdn' };
+    }
+  }
+  if (typeof wx !== 'undefined' && wx && typeof wx.loadFontFace === 'function') {
+    return { api: wx, kind: 'wechat' };
   }
   return null;
 }
@@ -192,7 +217,8 @@ function flushReadyCallbacks(): void {
   for (let i = 0; i < callbacks.length; i++) callSafe(callbacks[i]);
 }
 
-function startLoading(api: any, isAlipay: boolean): void {
+function startLoading(api: any, kind: FontHostKind): void {
+  const isAlipay = kind === 'alipay';
   let done = 0;
   const total = FACES.length;
   const tick = (): void => {
@@ -205,10 +231,10 @@ function startLoading(api: any, isAlipay: boolean): void {
   for (let i = 0; i < FACES.length; i++) {
     const f = FACES[i];
     loadFace(api, {
-      // 支付宝：唯一 family + 统一 normal/normal（CSS 的 .kxf-* 也请求 normal/normal，确定性命中，
-      // 斜/粗由字体文件本身提供）；微信：原始 family + 真实 style/weight（rich-text 内部按此选字面）。
+      // 支付宝/钉钉：唯一 family + 统一 normal/normal（CSS 的 .kxf-* 也请求 normal/normal，确定性命中，
+      // 斜/粗由字体文件本身提供）；微信及其他 rich-text 端：原始 family + 真实 style/weight。
       family: isAlipay ? f.alipayFamily : f.family,
-      sources: sourcesForFace(f, isAlipay),
+      sources: sourcesForFace(f, kind !== 'wechat'),
       desc: isAlipay ? { style: 'normal', weight: 'normal' } : { style: f.style, weight: f.weight },
     }, tick);
   }
@@ -234,7 +260,24 @@ export function ensureKatexFonts(): void {
     return;
   }
   started = true;
-  startLoading(resolved.api, resolved.isAlipay);
+  startLoading(resolved.api, resolved.kind);
+}
+
+/**
+ * Taro / uni-app 跨端构建产物不产出微信原生 `/miniprogram_npm/.../katex-fonts` 目录，
+ * 在微信宿主下直接走白名单 HTTPS CDN，避免 60 次无效本地字体探测请求。
+ */
+export function ensureKatexFontsPreferCdn(): void {
+  if (ready || started) return;
+  const resolved = resolveApi();
+  if (!resolved) {
+    ready = true;
+    flushReadyCallbacks();
+    return;
+  }
+  started = true;
+  const effectiveKind: FontHostKind = resolved.kind === 'wechat' ? 'cdn' : resolved.kind;
+  startLoading(resolved.api, effectiveKind);
 }
 
 /**
